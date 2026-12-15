@@ -9,7 +9,7 @@ import AppIcon from '../AppIcon.vue'
 
 type Camera={center:[number,number];zoom:number;bearing:number;pitch:number;padding:ReturnType<LibreMap['getPadding']>}
 const props=defineProps<{ markers:Marker[]; selected?:string; relatedIds?:string[]; groupMode?:boolean; linking?:boolean; draft?:MarkerDraft|null; photoPoints?:readonly Coordinate[]; searchResults?:PlaceResult[]; nearbyResults?:NearbyPlace[]; activeNearbyId?:string; picking:boolean; detail:boolean; location?:Coordinate|null; basemap?:'street'|'satellite'; embedded?:boolean }>()
-const emit=defineEmits<{select:[Marker];selectPlace:[PlaceResult];selectNearby:[NearbyPlace];point:[Coordinate];blank:[];zoomAction:['in'|'out'];cameraReady:[];settled:[];viewportChange:[];status:[string];ready:[number]}>()
+const emit=defineEmits<{select:[Marker];selectArea:[string];selectPlace:[PlaceResult];selectNearby:[NearbyPlace];point:[Coordinate];blank:[];zoomAction:['in'|'out'];cameraReady:[];settled:[];viewportChange:[];status:[string];ready:[number]}>()
 const placeColors:Record<PlaceCategory,string>={water:'#0ea5e9',park:'#22c55e',parking:'#258ad6',camp:'#b78b63',pin:'#ef4444'}
 const placeIcons:Record<PlaceCategory,IconName>={water:'waves',park:'mountain',parking:'parking',camp:'camp',pin:'pin'}
 const amenityColors:Record<NearbyPlace['amenity'],string>={parking:'#258ad6',toilet:'#14b8a6',store:'#197553',camera:markerKinds.camera.color}
@@ -477,7 +477,24 @@ function showTrack(points:[number,number][]){
   map.addLayer({id:'hike-ends',type:'circle',source:'hike',filter:['==',['geometry-type'],'Point'],
     paint:{'circle-radius':6,'circle-color':['get','color'],'circle-stroke-width':2,'circle-stroke-color':'white'}})
 }
-defineExpose({showTrack,fitBoundsWithSheet,fitSearchPreview,isPointVisible,visibleMarkerIds,getCamera,restoreCamera,cancelPendingFit,stopMovement,center,isDragging})
+function clearTrack(){
+  const source=map?.getSource<GeoJSONSource>('hike')
+  if(source)source.setData({type:'FeatureCollection',features:[]})
+}
+function showAreas(areas:readonly {id:string;name:string;bounds:[number,number,number,number];pending:boolean}[]){
+  if(!map||!styleReady)return
+  const data:import('geojson').FeatureCollection={type:'FeatureCollection',features:areas.map(a=>{
+    const [w,s,e,n]=a.bounds
+    return {type:'Feature',properties:{id:a.id,name:a.name,color:a.pending?'#d38a20':'#197553'},geometry:{type:'Polygon',coordinates:[[[w,s],[e,s],[e,n],[w,n],[w,s]]]}}
+  })}
+  const source=map.getSource<GeoJSONSource>('route-areas')
+  if(source){source.setData(data);return}
+  map.addSource('route-areas',{type:'geojson',data})
+  map.addLayer({id:'route-areas-fill',type:'fill',source:'route-areas',paint:{'fill-color':['get','color'],'fill-opacity':.19}})
+  map.addLayer({id:'route-areas-edge',type:'line',source:'route-areas',paint:{'line-color':['get','color'],'line-width':2}})
+  map.on('click','route-areas-fill',e=>{const id=e.features?.[0]?.properties?.id;if(id)emit('selectArea',String(id))})
+}
+defineExpose({showTrack,clearTrack,showAreas,fitBoundsWithSheet,fitSearchPreview,isPointVisible,visibleMarkerIds,getCamera,restoreCamera,cancelPendingFit,stopMovement,center,isDragging})
 onMounted(async()=>{
   const start=performance.now()
   try{
