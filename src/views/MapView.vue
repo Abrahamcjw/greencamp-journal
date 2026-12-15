@@ -874,10 +874,57 @@ async function createNearbyMarker(payload:{item:NearbyAmenity;linkToGroup:boolea
     busy.value=false
   }
 }
+import {routes as readRoutes,areasOf} from '../preview/state.ts'
+import type {Trail} from '../../shared/trails.ts'
+import TrailMap from '../components/TrailMap.vue'
+import IosBottomSheet from '../components/IosBottomSheet.vue'
+const demoMap=import.meta.env.MODE==='demo'
+const hikes=ref<Trail[]>([]),region=ref(''),routePanel=ref(false),hike=ref<Trail>()
+const regions=computed(()=>areasOf(hikes.value))
+let previousCamera:Camera|undefined
+function paintRoutes(){
+  if(!demoMap||props.atlas)return
+  canvas.value?.showAreas(regions.value)
+  if(hike.value?.track)canvas.value?.showTrack(hike.value.track)
+}
+onActivated(async()=>{
+  if(!demoMap||props.atlas)return
+  try{hikes.value=await readRoutes();paintRoutes()}catch{mapStatus.value='路线读取失败'}
+})
+function showRegion(id:string){
+  if(mode.value!=='browse'||addingGroup.value||hike.value||props.atlas)return
+  region.value=id
+  routePanel.value=true
+  setTray(false)
+}
+async function confirmRegion(){
+  const name=window.prompt('确认区域名称',region.value.replace('（待确认）',''))?.trim()
+  if(!name)return
+  try{
+    await (await import('../api/client.ts')).api.request('/preview/area',{method:'POST',body:{from:region.value,to:name}})
+    hikes.value=await readRoutes()
+    region.value=name
+    paintRoutes()
+  }catch{mapStatus.value='区域保存失败'}
+}
+function viewHike(t:Trail){
+  if(!t.track)return
+  previousCamera=canvas.value?.getCamera()
+  hike.value=t;routePanel.value=false
+  canvas.value?.showTrack(t.track)
+  canvas.value?.fitBoundsWithSheet(t.track.map(([lon,lat])=>({lon,lat})),184)
+}
+function exitHike(reopen=true){
+  hike.value=undefined
+  canvas.value?.clearTrack()
+  if(previousCamera)canvas.value?.restoreCamera(previousCamera)
+  routePanel.value=reopen
+}
+watch(mode,v=>{if(v!=='browse'&&hike.value)exitHike(false)})
 </script>
 <template>
   <section ref="shell" class="map-shell" @pointerdown.capture="detailDown">
-    <MapCanvas ref="canvas" :markers="canvasMarkers" :selected="selectedId" :related-ids="mode==='associate'?checkedLinks:relatedIds" :linking="mode==='associate'" :group-mode="mode==='associate'||mode==='detail'&&detailScope==='group'&&!nearbyPlaces.length" :draft="draft" :search-results="linkSearch?searchPlaces:searchOpen?searchPlaces.filter(p=>p.id!==activeSearchPlaceId):(activePlace?[activePlace]:[])" :nearby-results="mode==='detail'?nearbyPlaces:[]" :active-nearby-id="activeNearbyId" :picking="mode==='pick'" :detail="(mode==='detail'||mode==='place')&&!detailViewerOpen&&!deleting" :location="location" :basemap="basemap" @select="canvasSelect" @select-place="mode==='associate'?associatePlace($event):openPlace($event)" @select-nearby="focusNearby" @point="point" @blank="onMapBlank" @zoom-action="dir=>setTray(dir==='out')" @camera-ready="onCameraReady" @settled="onCameraSettled" @status="mapStatus=$event" @ready="scheduleDetailFit()" />
+    <MapCanvas ref="canvas" :markers="canvasMarkers" :selected="selectedId" :related-ids="mode==='associate'?checkedLinks:relatedIds" :linking="mode==='associate'" :group-mode="mode==='associate'||mode==='detail'&&detailScope==='group'&&!nearbyPlaces.length" :draft="draft" :search-results="linkSearch?searchPlaces:searchOpen?searchPlaces.filter(p=>p.id!==activeSearchPlaceId):(activePlace?[activePlace]:[])" :nearby-results="mode==='detail'?nearbyPlaces:[]" :active-nearby-id="activeNearbyId" :picking="mode==='pick'" :detail="(mode==='detail'||mode==='place')&&!detailViewerOpen&&!deleting" :location="location" :basemap="basemap" @select="canvasSelect" @select-place="mode==='associate'?associatePlace($event):openPlace($event)" @select-nearby="focusNearby" @point="point" @blank="onMapBlank" @zoom-action="dir=>setTray(dir==='out')" @camera-ready="onCameraReady" @settled="onCameraSettled" @status="mapStatus=$event" @ready="scheduleDetailFit();paintRoutes()" @select-area="showRegion" />
     <span class="map-attrib" aria-hidden="true">{{basemap==='satellite'?'© Esri · OpenStreetMap':'© OpenFreeMap · OpenStreetMap'}}</span>
     <header v-if="atlas && (mode==='browse' || (mode==='detail'&&!detailViewerOpen&&detailDetent!=='full'))" class="top">
       <div class="scopehead">
@@ -900,9 +947,25 @@ async function createNearbyMarker(payload:{item:NearbyAmenity;linkToGroup:boolea
         <GlassButton label="完成" variant="primary" @click="finishAdding" />
       </div>
       <div v-else class="top-actions">
+        <GlassButton v-if="demoMap&&!atlas&&!hike" icon="hike" label="区域路线" @click="showRegion('')"/>
         <GlassButton label="菜单" icon="ellipsis" @click="menu=null;setTray(false);emit('menu')" />
       </div>
     </header>
+    <IosBottomSheet v-if="routePanel" label="区域路线" :half-ratio="0.48" @close="routePanel=false">
+      <template #header><div class="ui-row"><GlassButton :label="region?'全部区域':'关闭'" :icon="region?'back':'close'" @click="region?region='':routePanel=false"/><h2>{{region||'区域路线'}}</h2></div></template>
+      <div v-if="!region" class="hig-list">
+        <button class="hig-row" v-for="r in regions" :key="r.id" @click="region=r.id">{{r.name}} · {{hikes.filter(t=>t.location===r.id).length}} 条路线</button>
+      </div>
+      <GlassButton v-if="region.includes('待确认')" label="确认区域" variant="secondary" @click="confirmRegion"/>
+      <button v-for="t in hikes.filter(t=>t.location===region)" :key="t.id" class="hike-row ui-glass" @click="viewHike(t)">
+        <TrailMap v-if="t.track" :track="t.track"/><b>{{t.name}}</b>{{t.distance_km}} 公里
+      </button>
+      <p class="ui-muted">区域和地图标点为演示数据。</p>
+    </IosBottomSheet>
+    <div v-if="hike" class="hike-panel ui-glass">
+      <button @click="emit('openTrails',{markerId:'',name:hike.name,trailId:hike.id})">{{hike.name}} · 详情</button>
+      <GlassButton label="退出路线" icon="close" @click="exitHike()"/>
+    </div>
     <div v-if="mode==='pick'" class="map-reticle" aria-hidden="true"><span></span></div>
     <div v-if="mode==='pick'" class="bottom map-pick ui-glass">
       <p>移动地图对准中心，或点按/长按选点</p>
@@ -939,3 +1002,9 @@ async function createNearbyMarker(payload:{item:NearbyAmenity;linkToGroup:boolea
     <ConfirmDialog v-if="deleting" title="删除标注" :message="`删除「${deleting.name}」？关联的回忆和路线将保留。`" :busy="busy" :error="error" @cancel="cancelDelete" @confirm="remove" />
   </section>
 </template>
+
+<style scoped>
+.hike-row,.hike-panel{display:flex;align-items:center;gap:12px;border-radius:20px;padding:10px;overflow-wrap:anywhere}
+.hike-row{width:100%;margin-bottom:12px;font-size:14px}.hike-row :deep(.track){width:28%;border-radius:12px;flex:none}
+.hike-panel{position:absolute;z-index:5;bottom:calc(96px + env(safe-area-inset-bottom));left:16px;right:16px;max-width:510px;margin:auto;justify-content:space-between;padding-left:20px;font-weight:600}
+</style>

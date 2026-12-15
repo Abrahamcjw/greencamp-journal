@@ -1,7 +1,7 @@
 import type { MemoryPhoto, MemoryPost } from '../../shared/memory-posts.ts'
 import type { MediaDraft } from './media.ts'
 
-export type CreationType = 'memory' | 'equipment' | 'rig'
+export type CreationType = 'route' | 'outing' | 'memory' | 'equipment' | 'rig'
 export type FeedMode = 'home' | 'search' | 'place'
 
 export function memoryPhotos(post: {photos: readonly MemoryPhoto[]}): MediaDraft[] {

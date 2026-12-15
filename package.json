@@ -8,6 +8,7 @@
     "npm": ">=10 <11"
   },
   "scripts": {
+    "build:demo": "npm run typecheck && vite build --mode demo --config vite.preview.config.ts && node preview/seed.mjs",
     "dev": "vite",
     "dev:api": "wrangler dev -c wrangler.local.jsonc --local --ip 127.0.0.1 --port 8797 --inspector-port 9297",
     "db:local": "wrangler d1 migrations apply DB -c wrangler.local.jsonc --local",
@@ -16,7 +17,8 @@
     "typecheck": "vue-tsc -p tsconfig.app.json --noEmit",
     "preview": "vite preview",
     "test:worker": "tsc -p tsconfig.worker.json && node --experimental-strip-types --test tests/*.test.mjs",
-    "test:ui": "node --experimental-strip-types --test tests/ui/*.test.mjs"
+    "test:ui": "node --experimental-strip-types --test tests/ui/*.test.mjs",
+    "test:demo": "node --experimental-strip-types --test preview/model.test.mjs"
   },
   "dependencies": {
     "maplibre-gl": "5.24.1",
@@ -24,6 +26,8 @@
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "5.2.1",
+    "idb-keyval": "^6.3.0",
+    "sql.js": "^1.13.0",
     "typescript": "5.8.3",
     "vite": "6.4.6",
     "vue-tsc": "3.4.0",

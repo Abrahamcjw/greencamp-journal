@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { acquirePhoto } from '../ui/photo-source.ts'
 import { vImageSrc } from '../ui/imageLoad.ts'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import type { EquipmentType } from '../../shared/equipment.ts'
@@ -28,7 +29,7 @@ function mediaUrl(id: string, variant: 'thumb'|'full', retry = false) {
 
 const preview = computed(() => {
   const photo = props.photo
-  return props.progressive && props.variant === 'full' && photo?.media_id && !photo.src && !localFile() && !url.value.includes('?r=')
+  return import.meta.env.MODE !== 'demo' && props.progressive && props.variant === 'full' && photo?.media_id && !photo.src && !localFile() && !url.value.includes('?r=')
     ? mediaUrl(photo.media_id, 'thumb') : undefined
 })
 
@@ -45,6 +46,11 @@ watch(()=>[localFile(),props.photo?.src,props.photo?.media_id,props.variant] as 
   url.value='';failed.value=false;retried=false
   if(file){const local=URL.createObjectURL(file);url.value=local;revokeLocal=()=>URL.revokeObjectURL(local)}
   else if(src) url.value=src
+  else if(mediaId && import.meta.env.MODE==='demo'){
+    const image=acquirePhoto(mediaId)
+    revokeLocal=image.release
+    image.ready.then(src=>{if(revokeLocal===image.release)url.value=src}).catch(()=>{if(revokeLocal===image.release)failed.value=true})
+  }
   else if(mediaId) url.value=mediaUrl(mediaId,variant)
 },{immediate:true})
 

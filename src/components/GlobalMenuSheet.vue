@@ -32,6 +32,7 @@ const emit = defineEmits<{
   reload: []
 }>()
 
+const demo=import.meta.env.MODE==='demo'
 const page = ref<'menu' | 'settings'>('menu')
 const query = ref('')
 const searching = ref(false)
@@ -111,7 +112,7 @@ function jumpMarker(markerId: string, groupId: string, tab: number) {
           <!-- iOS 26 原生顶部居中头像与实时统计 -->
           <div v-if="!query.trim()" class="gm-profile">
             <span class="gm-avatar"><img src="/greencamp.svg" width="38" height="38" alt=""></span>
-            <strong class="gm-profile-title">绿色营地</strong>
+            <strong class="gm-profile-title">绿色营地{{demo?' · 本机试用':''}}</strong>
             <p class="gm-profile-stats">{{ statsText || 'greencamp journal' }}</p>
           </div>
 
@@ -207,7 +208,7 @@ function jumpMarker(markerId: string, groupId: string, tab: number) {
                 <button type="button" class="hig-row is-kv is-clickable gm-ios-row" :class="{ 'gm-danger': !publicRead }" @click="emit('logout'); emit('close')">
                   <span class="gm-setting-lead">
                     <span class="gm-ios-icon" :style="{ background: publicRead ? '#007AFF' : '#FF3B30' }"><AppIcon name="gear" /></span>
-                    <strong>{{ publicRead ? '管理登录' : '退出登录' }}</strong>
+                    <strong>{{ demo ? '恢复示例数据' : publicRead ? '管理登录' : '退出登录' }}</strong>
                   </span>
                   <AppIcon name="back" class="hig-chevron" />
                 </button>
@@ -248,7 +249,7 @@ function jumpMarker(markerId: string, groupId: string, tab: number) {
               <button type="button" class="hig-row is-kv is-clickable gm-ios-row" :class="{ 'gm-danger': !publicRead }" @click="emit('logout'); emit('close')">
                 <span class="gm-setting-lead">
                   <span class="gm-ios-icon" :style="{ background: publicRead ? '#007AFF' : '#FF3B30' }"><AppIcon name="gear" /></span>
-                  <strong>{{ publicRead ? '管理登录' : '退出登录' }}</strong>
+                  <strong>{{ demo ? '恢复示例数据' : publicRead ? '管理登录' : '退出登录' }}</strong>
                 </span>
                 <AppIcon name="back" class="hig-chevron" />
               </button>

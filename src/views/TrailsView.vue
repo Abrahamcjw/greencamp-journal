@@ -21,8 +21,13 @@ import { memoryPhotos } from '../ui/memoryFeed.ts'
 const satelliteImages=import.meta.glob<string>('../assets/trails/*.webp',{eager:true,import:'default'})
 function thumbnail(id:string){return satelliteImages['../assets/trails/'+id+'.webp']}
 
-const props=defineProps<{source?:TrailScope; publicRead:boolean; backLabel?:string}>()
+import ImportSheet from '../preview/ImportSheet.vue'
+import {grade,journeys,participants,owners} from '../preview/state.ts'
+const demo=import.meta.env.MODE==='demo'
+const importing=ref(false)
+const props=defineProps<{create?:number;source?:TrailScope; publicRead:boolean; backLabel?:string}>()
 const emit=defineEmits<{
+  started:[];outing:[id:string]
   menu:[]; expired:[]; navBack:[]; chromeHidden:[hidden:boolean]
   openMarker:[{markerId:string;groupId:string;page:number}];openEquipment:[target:DetailTarget]
 }>()
@@ -38,8 +43,19 @@ const choiceQuery=ref(''), choices=ref<TrailLink[]>([]), more=ref(false), pendin
 const hidden=computed(()=>!!(draft.value||selected.value||searching.value))
 const title=computed(()=>picker.value?'选择'+linkLabels[picker.value]:draft.value?'编辑徒步记录':memory.value?'回忆':selected.value?'路线详情':'徒步图鉴')
 const canSave=computed(()=>!preparing.value && (draft.value?.unlocked_on===null||validDate(draft.value?.unlocked_on)))
+watch(()=>props.create,n=>{
+  if(n){selected.value='';draft.value=undefined;memory.value=undefined;picker.value=undefined;importing.value=true;emit('started')}
+},{immediate:true})
+async function added(id:string){
+  importing.value=false
+  query.value=''
+  searching.value=false
+  draft.value=undefined
+  selected.value=id
+  await reload()
+}
 function metrics(t:Trail){
-  return [t.distance_km!==null?t.distance_km+' 公里':'',t.ascent_m!==null?'累计爬升 '+t.ascent_m+' 米':''].filter(Boolean).join(' · ')
+  return [demo?grade(t):'',t.distance_km!==null?t.distance_km+' 公里':'',t.ascent_m!==null?'累计爬升 '+t.ascent_m+' 米':''].filter(Boolean).join(' · ')
 }
 let read:AbortController|undefined, options:AbortController|undefined
 let active=true
@@ -59,7 +75,7 @@ async function reload(){
   }catch(e){if(!ctrl.signal.aborted)fail(e)}
   finally{if(!ctrl.signal.aborted)loading.value=false}
 }
-onActivated(()=>{active=true;emit('chromeHidden',hidden.value);void reload()})
+onActivated(()=>{if(demo)void owners().catch(fail);active=true;emit('chromeHidden',hidden.value);void reload()})
 onDeactivated(()=>{active=false;read?.abort();options?.abort()})
 onUnmounted(()=>{read?.abort();options?.abort()})
 watch(query,(_,__,cleanup)=>{
@@ -157,6 +173,7 @@ defineExpose({toggleSearch,reload})
     <header>
       <GlassButton v-if="hidden||backLabel" :label="hidden?'返回':backLabel!" icon="back" :disabled="busy" @click="back"/>
       <div class="title"><h1>{{title}}</h1><small v-if="!hidden&&source?.name">{{source.name}}</small></div>
+      <GlassButton v-if="demo&&!hidden&&!source" icon="plus" label="新建路线" @click="importing=true"/>
       <GlassButton v-if="picker" label="完成" variant="secondary" @click="back"/>
       <GlassButton v-else-if="draft" :label="busy?'保存中…':'保存'" variant="primary" :disabled="busy||!canSave" @click="save"/>
       <GlassButton v-else-if="detail&&!memory&&!publicRead" label="编辑徒步记录" icon="edit" @click="edit(detail)"/>
@@ -221,14 +238,19 @@ defineExpose({toggleSearch,reload})
         </div>
       </template>
       <a v-if="!detail.track&&trailUrl(detail.url)" class="trail-go" :href="trailUrl(detail.url)" target="_blank" rel="noopener noreferrer"><AppIcon name="hike"/>在两步路查看轨迹</a>
+      <section v-if="demo" class="hig-list">
+        <div class="hig-row" style="justify-content:space-between"><b>{{grade(detail) || '未分级'}}</b><GlassButton label="发起出行" variant="secondary" @click="emit('outing',detail.id)"/></div>
+        <div class="hig-row" v-for="o in journeys.filter(x=>x.routes.includes(detail!.id))" :key="o.id">{{o.name}} · {{o.date||'日期待定'}} · {{o.completed[detail.id]?.length||0}} 人完成</div>
+      </section>
       <section class="unlock-panel">
-        <AppIcon :name="detail.unlocked_on?'check':'lock'"/>
+        <AppIcon :name="detail.unlocked_on||participants(detail.id)?'check':'lock'"/>
         <div class="info">
-          <strong>{{detail.unlocked_on?'已解锁':'未解锁'}}</strong>
+          <strong>{{detail.unlocked_on||participants(detail.id)?'已解锁':'未解锁'}}</strong>
+          <small v-if="participants(detail.id)">出行完成人　{{participants(detail.id)}}</small>
           <small v-if="detail.unlocked_on">首次解锁于 {{detail.unlocked_on}}</small>
           <small v-if="detail.hikers">同行人　{{detail.hikers}}</small>
         </div>
-        <GlassButton v-if="!publicRead&&!detail.unlocked_on" label="解锁路线" variant="primary" @click="edit(detail,true)"/>
+        <GlassButton v-if="!publicRead&&!detail.unlocked_on&&!participants(detail.id)" label="解锁路线" variant="primary" @click="edit(detail,true)"/>
       </section>
       <section v-if="routePhotos.length||!publicRead">
         <h3>照片</h3>
@@ -258,8 +280,8 @@ defineExpose({toggleSearch,reload})
       <button v-for="t in trails" :key="t.id" class="trail-row" @click="selected=t.id">
         <TrailMap v-if="t.track" :track="t.track" :thumbnail="thumbnail(t.id)"/>
         <span v-else class="legacy"><AppIcon name="hike"/></span>
-        <span class="badge" :class="{unlocked:t.unlocked_on}">
-          <AppIcon :name="t.unlocked_on?'check':'lock'"/>{{t.unlocked_on?'已解锁':'未解锁'}}
+        <span class="badge" :class="{unlocked:t.unlocked_on||participants(t.id)}">
+          <AppIcon :name="t.unlocked_on||participants(t.id)?'check':'lock'"/>{{t.unlocked_on||participants(t.id)?'已解锁':'未解锁'}}
         </span>
         <span class="info">
           <strong>{{t.name}}</strong>
@@ -273,6 +295,7 @@ defineExpose({toggleSearch,reload})
         <h2>{{loading?'正在读取…':query?'没有匹配的路线':source?'暂无关联路线':'暂无预设路线'}}</h2>
       </div>
     </div>
+    <ImportSheet v-if="importing" @close="importing=false" @saved="added"/>
   </section>
 </template>
 

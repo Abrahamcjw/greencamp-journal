@@ -5,7 +5,7 @@ import { useTabGesture } from '../ui/useTabGesture.ts'
 import AppIcon from './AppIcon.vue'
 import GlassButton from './GlassButton.vue'
 import type { IconName } from '../ui/icons.ts'
-import { navModuleLabels, rootTabs, type RootTab } from '../ui/navigationStack.ts'
+import { navModuleLabels, demoTabs, rootTabs, type RootTab } from '../ui/navigationStack.ts'
 
 export type MapTrayAction = 'mark' | 'photo' | 'layers' | 'locate'
 export interface TrayActionItem {
@@ -39,9 +39,9 @@ const emit = defineEmits<{
 const expanded = computed(() => props.hasTray && !!props.trayOpen && !props.hidden)
 
 const tabIcons: Record<RootTab, IconName> = {
-  records: 'album', map: 'compass', trails: 'hike', equipment: 'backpack'
+  outings:'car', records: 'album', map: 'compass', trails: 'hike', equipment: 'backpack'
 }
-const tabs = rootTabs.map(id => ({ id, label: navModuleLabels[id], icon: tabIcons[id] }))
+const tabs = (import.meta.env.MODE==='demo'? demoTabs : rootTabs).map(id => ({ id, label: navModuleLabels[id], icon: tabIcons[id] }))
 
 const { barRef, slotWidth, motion, lensStyle, events, onTabClick } =
   useTabGesture(tabs, () => props.active, id => emit('select', id), {
@@ -125,7 +125,7 @@ function onTrayUp(e: PointerEvent) {
       <div class="ios-tabbar-row">
         <div
           ref="barRef"
-          class="ios-tabbar"
+          class="ios-tabbar" :style="{gridTemplateColumns: `repeat(${tabs.length},minmax(0,1fr))`}"
           role="tablist"
           v-on="events"
         >

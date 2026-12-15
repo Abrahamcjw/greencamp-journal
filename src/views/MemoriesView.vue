@@ -33,6 +33,14 @@ const types: { type: CreationType; title: string; icon: IconName }[] = [
   { type: 'equipment', title: '单件装备', icon: 'backpack' },
   { type: 'rig', title: '装备清单', icon: 'link' }
 ]
+const demo=import.meta.env.MODE==='demo'
+if(demo){
+  types.splice(1,0,{type:'route',title:'路线',icon:'hike'})
+  types.push({type:'outing',title:'出行',icon:'car'})
+  types[0].title='回忆'
+  types[2].title='装备'
+  types[3].title='清单'
+}
 const home = ref<InstanceType<typeof MemoryTimeline>>(), secondary = ref<InstanceType<typeof MemoryTimeline>>()
 const sortLabels = { created: '按创建时间', asc: '最早', desc: '最迟' }
 const order = ref<keyof typeof sortLabels>('desc')
@@ -186,9 +194,10 @@ defineExpose({
         <div class="scopehead">
           <GlassButton v-if="sourcePost" icon="back" :label="backLabel || '返回回忆'" @click="emit('back')" />
           <SourceHeader v-else :back-label="sourceMarker ? '返回地图' : undefined" :total="total"
-            :title="summary.title" :subtitle="summary.time" aria-label="筛选回忆"
+            :title="summary.title" :subtitle="demo && summary.time==='全部时间'?'本机试用':summary.time" aria-label="筛选回忆"
             @back="emit('back')" @filter="modal = 'filters'" />
         </div>
+        <GlassButton v-if="demo&&!sourcePost&&!sourceMarker" style="margin-left:auto" label="新建" icon="plus" @click="modal='types'"/>
         <GlassButton v-if="!sourcePost" label="菜单" icon="ellipsis" @click="emit('menu')" />
       </header>
       <div v-if="!boardDetail && !sourceMarker && !publicRead && (progress || failure)" class="memory-publish ui-glass">

@@ -1,5 +1,6 @@
 export const rootTabs = ['records', 'map', 'trails', 'equipment'] as const
-export type RootTab = typeof rootTabs[number]
+export const demoTabs = ['records','map','outings','trails','equipment'] as const
+export type RootTab = typeof demoTabs[number]
 export type NavModule = RootTab | 'rigs'
 
 export const homeTab = rootTabs[0]
@@ -7,6 +8,7 @@ export const homeTab = rootTabs[0]
 export function moduleFromHash(hash: string): NavModule {
   const id = hash.replace(/^#/, '')
   if (id === 'rigs') return id
+  if(id==='outings' && import.meta.env?.MODE==='demo')return id
   return rootTabs.find(tab => tab === id) ?? homeTab
 }
 
@@ -19,7 +21,7 @@ export const navModuleLabels: Record<NavModule, string> = {
   equipment: '装备',
   trails: '路线',
   rigs: '装备清单',
-  records: '回忆',
+  records: '回忆', outings: '出行',
 }
 
 export interface NavFrame {

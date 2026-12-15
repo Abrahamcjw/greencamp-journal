@@ -52,4 +52,6 @@ export function createApi(fetcher: typeof fetch = fetch) {
   }
   return { request }
 }
-export const api = createApi()
+export const api = createApi((import.meta as ImportMeta & {env?:{MODE:string}}).env?.MODE === 'demo'
+  ? async (path,opts)=>(await import('../../preview/local.js')).localRequest(path,opts)
+  : fetch)

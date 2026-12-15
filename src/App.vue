@@ -16,6 +16,15 @@ import AppIcon from './components/AppIcon.vue'
 import IosTabBar, { type MapTrayAction, type TrayActionItem } from './components/IosTabBar.vue'
 import GlobalMenuSheet from './components/GlobalMenuSheet.vue'
 
+const demo=import.meta.env.MODE==='demo'
+const OutingsView=defineAsyncComponent(()=>import('./preview/OutingsView.vue'))
+const createTrip=ref(0),importRoute=ref(0),tripRoute=ref('')
+function startTrip(route=''){
+  tripRoute.value=route
+  createTrip.value++
+  if(route)pushModule('outings')
+  else selectTab('outings')
+}
 const equipSubTab = ref<LibraryKind>('equipment')
 
 function parseHash(): RootTab {
@@ -56,7 +65,7 @@ function cancelCreate() {
 const equipmentView = ref<InstanceType<typeof EquipmentView>>()
 const screenRef = ref<HTMLElement>()
 const keyboardOpen = ref(false)
-const hiddenByTab = reactive<Record<RootTab, boolean>>({ map: false, records: false, trails: false, equipment: false })
+const hiddenByTab = reactive<Record<RootTab, boolean>>({ outings:false, map: false, records: false, trails: false, equipment: false })
 const tabBarHidden = computed(() => menuOpen.value || keyboardOpen.value || hiddenByTab[activeTab.value])
 
 const SCROLL_SELECTOR = '.ui-scroll, .dh-scroll, .overlay-list'
@@ -148,7 +157,9 @@ function openEquipmentTarget(target: DetailTarget) {
   pushModule('equipment', {equipment:target})
 }
 
-function createOther(type: 'equipment' | 'rig') {
+function createOther(type: 'equipment' | 'rig' | 'route' | 'outing') {
+  if(type==='outing')return startTrip()
+  if(type==='route'){importRoute.value++;selectTab('trails');return}
   selectTab('equipment')
   pendingCreate.value = type
 }
@@ -163,6 +174,7 @@ watch([pendingCreate, equipmentView], () => {
 }, { flush: 'post' })
 
 const fabSpec = computed<{ icon: IconName; label: string; primary?: boolean }>(() => {
+  if (activeTab.value === 'outings') return {icon:'plus',label:'发起出行',primary:true}
   if (activeTab.value === 'map') return { icon: 'search', label: '搜索位置或标点', primary: false }
   if (activeTab.value === 'records') return { icon: 'search', label: '搜索回忆', primary: false }
   if (activeTab.value === 'trails') return {icon:'search', label:'搜索路线'}
@@ -228,6 +240,7 @@ watch([activeTab, mapView], ([tab, view]) => {
 }, { flush: 'post' })
 
 function onTabFab() {
+  if(activeTab.value==='outings')return startTrip()
   if (activeTab.value !== 'records') moduleTrayOpen.value = false
   if (activeTab.value === 'map') {
     if (mapView.value?.openSearch) mapView.value.openSearch()
@@ -307,6 +320,10 @@ async function login() {
   } catch (e) { error.value = mediaError(e) } finally { busy.value = false }
 }
 async function logout() {
+  if(import.meta.env.MODE==='demo'){
+    if(confirm('清除本浏览器中的试用记录和照片，恢复示例数据？'))await (await import('../preview/local.js')).reset()
+    return
+  }
   if (!authenticated.value) { showLogin.value = true; return }
   if (busy.value) return
   busy.value = true; error.value = ''
@@ -344,7 +361,11 @@ async function logout() {
         @sub-tab-change="equipSubTab = $event"
         @expired="authenticated = false; selectTab(homeTab); if (!publicRead) error = '会话已过期，请重新登录'"
       />
-      <TrailsView v-else-if="activeTab === 'trails'" ref="trailsView"
+      <OutingsView v-else-if="demo && activeTab==='outings'" :create="createTrip" :route="tripRoute"
+        :back-label="backLabel" @back="goBack" @menu="menuOpen=true" @started="createTrip=0"
+        @trail="openTrails({trailId:$event})" @item="openEquipmentTarget({kind:'equipment',id:$event})"
+        @post="pushModule('records',{postId:$event})" @chrome="hiddenByTab.outings=$event"/>
+      <TrailsView :create="importRoute" @started="importRoute=0" @outing="startTrip" v-else-if="activeTab === 'trails'" ref="trailsView"
         :key="source?.trails ? 'trails-' + source.key : 'trails'" :source="source?.trails"
         :public-read="!authenticated" :back-label="backLabel" @nav-back="goBack" @menu="menuOpen = true"
         @open-marker="openMarkerOnMap" @open-equipment="openEquipmentTarget"
