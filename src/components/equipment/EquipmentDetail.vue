@@ -24,7 +24,10 @@ import PhotoInfoSheet from '../PhotoInfoSheet.vue'
 import PhotoViewer from '../PhotoViewer.vue'
 import SlidingTabs from '../SlidingTabs.vue'
 
-const props = defineProps<{target: DetailTarget; publicRead?: boolean}>()
+import StockPanel from '../../preview/StockPanel.vue'
+import EquipmentGlyph from '../EquipmentGlyph.vue'
+const demo=import.meta.env.MODE==='demo'
+const props = defineProps<{initialOwner?:string;target: DetailTarget; publicRead?: boolean}>()
 const emit = defineEmits<{
   back: []; changed: []; removed: []; expired: []
   edit: [item: EquipmentDetail | RigItem]
@@ -190,7 +193,8 @@ async function update(remove: boolean) {
         <PhotoCarousel v-if="photos.length || !readOnly" v-model:index="index" :photos="photos" thumbnails
           @view="photos.length ? (modal = 'view') : choose('edit')" @actions="modal = 'actions'">
           <template #empty>
-            <AppIcon name="album" />
+            <EquipmentGlyph v-if="demo&&gear" :type="gear.equipment_type" style="width:82px;height:82px"/>
+            <AppIcon v-else name="album" />
             <strong>编辑补图</strong>
             <span class="ui-muted">长按管理{{ kind }}</span>
           </template>
@@ -199,12 +203,13 @@ async function update(remove: boolean) {
         <header class="atlas-detail-head">
           <h1>{{ title }}</h1>
           <p class="ui-muted">{{ subtitle }}<template v-if="removed"> · 已删除</template></p>
-          <strong v-if="gear && gear.price_minor != null" class="gear-price">{{ formatYuan(gear.price_minor) }}</strong>
+          <strong v-if="!demo && gear && gear.price_minor != null" class="gear-price">{{ formatYuan(gear.price_minor) }}</strong>
         </header>
-        <SlidingTabs v-model="tab" :options="tabs" :label="kind + '内容'" />
+        <StockPanel v-if="demo&&gear" :id="gear.id" :initial-owner="initialOwner" v-model="tab" :read-only="readOnly" @changed="emit('changed');reload()"/>
+        <SlidingTabs v-else v-model="tab" :options="tabs" :label="kind + '内容'" />
         <section v-if="tab === 'overview'" class="gear-properties">
           <template v-if="detail && gear">
-            <div class="hig-row is-kv"><span>角色</span><strong>{{ detail.owner?.name || '佚名' }}</strong></div>
+            <div v-if="!demo" class="hig-row is-kv"><span>角色</span><strong>{{ detail.owner?.name || '佚名' }}</strong></div>
             <div class="hig-row is-kv"><span>状态</span><strong>{{ statusLabels[gear.status] }}</strong></div>
             <div v-if="gear.purchased_at" class="hig-row is-kv"><span>购入日期</span><strong>{{ gear.purchased_at }}</strong></div>
             <a v-if="purchase" class="hig-row is-kv is-link" :href="purchase" target="_blank" rel="noopener noreferrer">
@@ -217,7 +222,8 @@ async function update(remove: boolean) {
           </div>
           <p v-else-if="rig" class="ui-muted">暂无描述</p>
         </section>
-        <section v-else-if="tab === 'specs'" class="gear-properties">
+        <section v-if="tab === 'specs'||(demo&&gear&&tab==='overview'&&rows.length)" class="gear-properties">
+          <b v-if="demo&&gear">技术规格</b>
           <p v-if="!rows.length" class="ui-muted">{{ gear ? '暂无技术规格' : '暂无组成配置' }}</p>
           <template v-for="(row, i) in rows" :key="i">
             <button v-if="row.equipmentId" type="button" class="hig-row is-kv is-clickable" @click="emit('openEquipment', row.equipmentId)">
@@ -227,7 +233,8 @@ async function update(remove: boolean) {
             <div v-else class="hig-row is-kv"><span>{{ row.label }}</span><strong>{{ row.value }}</strong></div>
           </template>
         </section>
-        <section v-else-if="tab === 'events' && detail" class="ui-stack">
+        <section v-if="detail&&(tab==='events'||(demo&&tab==='overview'&&detail.events.length))" class="ui-stack">
+          <b v-if="demo">状态记录</b>
           <p v-if="!detail.events.length" class="ui-muted">暂无状态记录</p>
           <div v-for="event in detail.events" :key="event.id" class="gear-event">
             <div class="eq-between">
@@ -237,7 +244,7 @@ async function update(remove: boolean) {
             <p v-if="event.notes" class="catch-note">{{ event.notes }}</p>
           </div>
         </section>
-        <section v-else-if="tab === 'usage'" class="ui-stack" :aria-busy="loadingUsage">
+        <section v-if="tab === 'usage'" class="ui-stack" :aria-busy="loadingUsage">
           <p v-if="usageError" class="ui-error" role="alert">{{ usageError }} <button type="button" @click="loadUsage">重试</button></p>
           <p v-else-if="!records.length" class="ui-muted">{{ loadingUsage ? '正在读取…' : '暂无关联路线' }}</p>
           <div v-else class="hig-list">

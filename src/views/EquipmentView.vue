@@ -187,7 +187,7 @@ defineExpose({
     </SearchOverlay>
     <EquipmentDetail v-for="(item,i) in details" :key="item.kind+':'+item.id"
       :ref="el => { if (el && i === details.length - 1) activeDetail = el as InstanceType<typeof EquipmentDetail> }"
-      v-show="!editor && !status && i === details.length - 1" :target="item" :public-read="publicRead"
+      v-show="!editor && !status && i === details.length - 1" :target="item" :initial-owner="filters.equipment.owner_id?.[0]" :public-read="publicRead"
       @back="back" @edit="edit" @status="status = $event.equipment" @changed="revision++" @removed="removed"
       @open-equipment="details.push({kind:'equipment', id:$event})" @expired="emit('expired')"
       @open-trails="emit('openTrails',$event)" />

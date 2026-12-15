@@ -67,6 +67,7 @@ async function fetchItems(append: boolean) {
   const offset = list.value ? (page.value - 1) * limit : append ? items.value.length : 0
   try {
     const params = applyLibraryScope(libraryParams(criteria.value, search.value, limit, offset), props.scope)
+    if(import.meta.env.MODE==='demo' && props.kind==='equipment' && props.mode!=='picker')params.set('stock','1')
     const result = await read.browse(props.kind, params, controller.signal)
     if (controller.signal.aborted) return
     // Returning from another module must not discard later pages of a search.

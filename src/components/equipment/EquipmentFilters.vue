@@ -33,7 +33,9 @@ watch([draft, retry], (_, __, cleanup) => {
   failure.value = ''
   const timer = setTimeout(async () => {
     try {
-      const r = await read.browse(props.kind, applyLibraryScope(libraryParams(draft.value,'',1), props.scope), controller.signal)
+      const params=applyLibraryScope(libraryParams(draft.value,'',1),props.scope)
+      if(import.meta.env.MODE==='demo' && gear)params.set('stock','1')
+      const r = await read.browse(props.kind,params,controller.signal)
       if (!controller.signal.aborted) data.value = r
     } catch (e) {
       if (!controller.signal.aborted) failure.value = mediaError(e)

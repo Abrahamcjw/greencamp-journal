@@ -18,7 +18,8 @@ function closeTrip(){
 }
 const props=defineProps<{create:number;route:string;backLabel?:string}>()
 const emit=defineEmits<{back:[];menu:[];started:[];trail:[id:string];item:[id:string];post:[id:string];chrome:[v:boolean]}>()
-const gear=ref<{id:string;title:string;owner_id:string}[]>([]),trails=ref<Trail[]>([]),posts=ref<MemoryPost[]>([])
+import type {Holding} from '../equipment/model.ts'
+const gear=ref<{id:string;title:string;model:string;stock:Holding[]}[]>([]),trails=ref<Trail[]>([]),posts=ref<MemoryPost[]>([])
 const o=ref<Plan>(),draft=ref<Plan>(),focus=ref(''),tab=ref('清单'),error=ref('')
 const tabs=['清单','记录','回忆'].map(id=>({id,label:id}))
 const members=computed(()=>people.value.filter(r=>!['红色营地','佚名'].includes(r.name)))
@@ -35,6 +36,9 @@ watch(()=>o.value?.members.slice(),(ids,previous)=>{
   plan.drivers=plan.drivers.filter(id=>ids.includes(id))
   plan.cars=plan.cars.filter(c=>ids.includes(c.driver)).map(c=>({...c,members:c.members.filter(id=>ids.includes(id))}))
 })
+const stockIndex=ref(0),qty=ref(1)
+const choices=computed(()=>gear.value.find(g=>g.id===selected.value)?.stock??[])
+watch(selected,()=>{stockIndex.value=0;qty.value=1})
 const summary=computed(()=>o.value&&settlement(o.value))
 const transfers=computed(()=>summary.value?.transfers??[])
 const paid=computed(()=>transfers.value.filter(t=>o.value?.paid[t.id]===t.cents).reduce((n,t)=>n+t.cents,0))
@@ -69,8 +73,9 @@ onActivated(async()=>{
 })
 function addItem(plan:Plan){
   const g=gear.value.find(x=>x.id===selected.value)
-  if(!g||!plan.members.includes(carrier.value))return
-  plan.checklist.push({id:uid(),product:g.id,variant:'',source:g.owner_id,carrier:carrier.value,quantity:1,packed:false,users:[]})
+  const h=choices.value[stockIndex.value]
+  if(!g||!h||!Number.isSafeInteger(qty.value)||qty.value<1||!plan.members.includes(carrier.value))return
+  plan.checklist.push({id:uid(),product:g.id,variant:h.spec,source:h.owner,carrier:carrier.value,quantity:qty.value,packed:false,users:[]})
   selected.value=''
 }
 function addExpense(plan:Plan){
@@ -120,14 +125,16 @@ const note=ref(''),vote=ref(''),purchase=ref(''),buyer=ref(''),budget=ref<number
     <template v-if="tab==='清单'">
       <h3>{{focus?person(focus)+'的装包清单':'装备分工'}}</h3>
       <div v-for="c in o.checklist.filter(x=>!focus||x.carrier===focus)" :key="c.id" class="hig-list">
-        <div class="hig-row"><button @click="emit('item',c.product)">{{gear.find(x=>x.id===c.product)?.title||'已移除装备'}}</button><label><input type="checkbox" v-model="c.packed">已装包</label></div>
-        <div class="hig-row">{{person(c.source)}}提供 · {{person(c.carrier)}}携带<button @click="o.checklist=o.checklist.filter(x=>x.id!==c.id)">移除</button></div>
+        <div class="hig-row"><button @click="emit('item',c.product)">{{gear.find(x=>x.id===c.product)?.title||'已移除装备'}} {{c.variant}}</button><label><input type="checkbox" v-model="c.packed">已装包</label></div>
+        <div class="hig-row">{{c.source==='unassigned'?'佚名':person(c.source)}}提供 {{c.quantity}} 件 · {{person(c.carrier)}}携带<button @click="o.checklist=o.checklist.filter(x=>x.id!==c.id)">移除</button></div>
         <div class="hig-row flex">使用人<label v-for="id in o.members" :key="id"><input type="checkbox" v-model="c.users" :value="id">{{person(id)}}</label></div>
       </div>
       <div class="hig-list">
-        <label class="hig-row">装备<select v-model="selected"><option value="">请选择</option><option v-for="g in gear" :key="g.id" :value="g.id">{{g.title}}</option></select></label>
+        <label class="hig-row">装备<select v-model="selected"><option value="">请选择</option><option v-for="g in gear" :key="g.id" :value="g.id">{{g.model}} {{g.title}}</option></select></label>
+        <label v-if="choices.length" class="hig-row">规格与来源<select v-model="stockIndex"><option v-for="(h,i) in choices" :key="i" :value="i">{{h.spec}} · {{h.name}} · {{h.qty}} 件</option></select></label>
+        <label v-if="choices.length" class="hig-row">携带数量<input v-model.number="qty" type="number" min="1"></label>
         <label class="hig-row">携带人<select v-model="carrier"><option v-for="id in carriers" :key="id" :value="id">{{person(id)}}</option></select></label>
-        <button class="hig-row" :disabled="!selected||!carriers.includes(carrier)" @click="addItem(o)">加入清单</button>
+        <button class="hig-row" :disabled="!selected||!Number.isSafeInteger(qty)||qty<1||!carriers.includes(carrier)" @click="addItem(o)">加入清单</button>
       </div>
       <p v-if="!o.members.length">在「记录」中选择报名成员后可分配装备。</p>
     </template>

@@ -14,7 +14,7 @@ function example():Plan{
   o.drivers=['owner0']
   o.meeting='07:30 在登山口集合'
   o.settler='owner2'
-  o.checklist=[{id:'tent',product:'item0',variant:'',source:'owner3',carrier:'owner0',quantity:1,packed:false,users:[]}]
+  o.checklist=[{id:'tent',product:'item0',variant:'双人款',source:'owner3',carrier:'owner0',quantity:1,packed:false,users:[]}]
   o.expenses=[{id:'e1',name:'餐饮',payer:'owner1',cents:18000,scope:'all'},{id:'e2',name:'油费',payer:'owner0',cents:12000,scope:'passengers'}]
   return o
 }

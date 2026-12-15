@@ -10,7 +10,7 @@ import { lastOwner } from '../records/catch-query.ts'
 type Row={variant_of:string|null;variant_name:string;id:string;title:string;equipment_type:EquipmentType;owner_id:string|null;brand:string;model:string;parameters:string;custom_parameters:string;purchased_at:string|null;price_minor:number|null;currency:string;purchase_url:string;notes:string;status:EquipmentStatus;removed_at:string|null}
 type Photo={id:string;media_id:string;role:string;caption:string|null;position:number}
 const fields=['title','equipment_type','owner_id','brand','model','parameters','custom_parameters','purchased_at','price_minor','purchase_url','notes','variant_of','variant_name'] as const
-const publicRow=(r:Row)=>({...r,parameters:JSON.parse(r.parameters),custom_parameters:JSON.parse(r.custom_parameters)})
+export const publicRow=(r:Row)=>({...r,parameters:JSON.parse(r.parameters),custom_parameters:JSON.parse(r.custom_parameters)})
 const today=()=>new Date().toISOString().slice(0,10)
 const date=(v:unknown)=>validDate(v)?v:invalid('日期无效')
 async function find(db:DatabaseSession,key:string,active=false){
@@ -148,7 +148,7 @@ export async function saveOwner(request:Request,env:Env,db:DatabaseSession,key?:
   if(key!==undefined){const old=await owner(db,key);return save(env,db,write,[guard(db,write,'EXISTS(SELECT 1 FROM equipment_owners WHERE id=? AND name=?)',key,old.name),db.prepare('UPDATE equipment_owners SET name=? WHERE id=?').bind(name,key)],{id:key})}
   const newId=crypto.randomUUID();return save(env,db,write,[db.prepare('INSERT INTO equipment_owners(id,name) VALUES(?,?)').bind(newId,name)],{id:newId,name},[],201)
 }
-function equipmentTerms(row:Row) {
+export function equipmentTerms(row:Row) {
   const parameters=JSON.parse(row.parameters) as Record<string,unknown>
   const custom=JSON.parse(row.custom_parameters) as {label:string;value:string}[]
   const details=[row.variant_name,row.notes??'',...custom.flatMap(p=>[p.label,p.value])]

@@ -30,7 +30,9 @@ export function parameterRows(item: Pick<Equipment, 'equipment_type' | 'paramete
   return [...rows, ...item.custom_parameters]
 }
 export interface Owner { id:string; name:string }
+export type Holding={spec:string;owner:string;name:string;qty:number;price:number|null}
 export interface Equipment {
+  stock?:Holding[]
   id:string; title:string; equipment_type:EquipmentType; owner_id:string|null; brand:string; model:string;
   parameters:Record<string,unknown>; custom_parameters:{label:string;value:string}[];
   purchased_at:string|null; price_minor:number|null; currency:string; purchase_url:string; notes:string;

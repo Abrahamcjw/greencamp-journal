@@ -1,3 +1,4 @@
+import {installStock,holdings,browseStock,saveStock} from './stock.js'
 import init from 'sql.js'
 import wasm from 'sql.js/dist/sql-wasm.wasm?url'
 import {get,set,del,clear} from 'idb-keyval'
@@ -9,6 +10,7 @@ let db
 async function initialize(){
   const [SQL,bytes]=await Promise.all([init({locateFile:()=>wasm}),get('db').then(async saved=>saved??new Uint8Array(await (await fetch('/sample.sqlite')).arrayBuffer()))])
   db=new SQL.Database(bytes)
+  if(!db.exec("SELECT 1 FROM sqlite_master WHERE name='preview_stock'").length)installStock(db)
   const hash=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))),x=>x.toString(16).padStart(2,'0')).join('')
   db.run('PRAGMA foreign_keys=ON; DELETE FROM auth_sessions;')
   db.run('INSERT INTO auth_sessions(token_hash,csrf_token,expires_at) VALUES(?,?,?)',[hash,csrf,Date.now()+864000000])
@@ -64,9 +66,15 @@ export function localRequest(path,options){
       const {from,to}=await req.json()
       db.run('UPDATE trails SET location=? WHERE location=?',[to,from])
       res=Response.json({ok:true})
+    }else if(path.startsWith('/equipment/dex?')&&new URL(req.url).searchParams.has('stock')){
+      res=browseStock(req,prepare)
+    }else if(path.startsWith('/preview/stock?')){
+      res=Response.json(holdings(prepare,new URL(req.url).searchParams.get('id')))
+    }else if(path==='/preview/stock'&&req.method==='POST'){
+      res=await saveStock(req,DB)
     }else if(path==='/preview/gear'){
-      const {results}=prepare('SELECT id,title,owner_id FROM equipment WHERE removed_at IS NULL ORDER BY title').all()
-      res=Response.json(results)
+      const {results}=prepare('SELECT id,title,model,owner_id FROM equipment WHERE removed_at IS NULL ORDER BY title').all()
+      res=Response.json(results.map(g=>({...g,stock:holdings(prepare,g.id)})))
     }else res=await handle(req,{DB,MEDIA})
     if(req.method!=='GET'&&res.ok){
       const bytes=db.export()

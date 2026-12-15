@@ -30,6 +30,7 @@ import RigSlotPicker from './RigSlotPicker.vue'
 const props = defineProps<{ kind: 'equipment' | 'rig'; detail?: EquipmentDetail; rig?: RigItem; owners: readonly Owner[] }>()
 const emit = defineEmits<{ close: []; saved: [id: string]; ownerCreated: [owner: Owner] }>()
 const isRig = props.kind === 'rig'
+const stockEdit=import.meta.env.MODE==='demo'&&!!props.detail
 const editing = !!(props.detail || props.rig)
 const title = (editing ? '编辑' : '新建') + (isRig ? '清单' : '装备')
 const gear = ref(makeDraft('pack', null, props.detail?.equipment))
@@ -166,7 +167,7 @@ async function save() {
             <label class="gear-input"><span>品牌</span><input v-model="gear.brand" class="gear-box" placeholder="选填"></label>
             <label class="gear-input"><span>型号</span><input v-model="gear.model" class="gear-box" placeholder="选填"></label>
           </div>
-          <label class="gear-input">
+          <label v-if="!stockEdit" class="gear-input">
             <span>价格</span>
             <span class="gear-box"><span aria-hidden="true">¥</span><input v-model="gear.price" aria-label="价格" inputmode="decimal" placeholder="选填"></span>
           </label>
@@ -177,7 +178,7 @@ async function save() {
     <template #date>
       <template v-if="!isRig">
         <CreationField label="装备分类" :value="typeLabels[gear.equipment_type]" :disabled="busy" @click="openCategory(false)" />
-        <CreationField label="角色" :value="currentOwner?.name ?? '佚名'" :disabled="busy" @click="step = 'owner'" />
+        <CreationField v-if="!stockEdit" label="角色" :value="currentOwner?.name ?? '佚名'" :disabled="busy" @click="step = 'owner'" />
         <CreationField label="技术规格" :value="specLabel" :disabled="busy" @click="step = 'parameters'" />
         <CreationDate input-id="equipment-purchase-date" v-model="gear.purchased_at" label="购入日期" :disabled="busy" />
       </template>
