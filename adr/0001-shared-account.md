@@ -4,6 +4,8 @@
 
 2026-12-15 ｜ 方向已确认
 
+> 部署范围说明：正式 [wrangler.jsonc](../wrangler.jsonc) 的 `PUBLIC_READ_ACCESS` 为 `false`，登录后可浏览和编辑。本地 [wrangler.local.jsonc](../wrangler.local.jsonc) 为 `true`，允许开发时未登录只读。保留下方历史决策文字；只读规则按上述部署范围解释。
+
 ## 背景
 
 绿色营地面向互相信任的小群体。[现有登录](../server/auth.ts)使用一个账号。成员共用资料，希望在回忆、地图、路线、装备中区分不同人的贡献和经历。
