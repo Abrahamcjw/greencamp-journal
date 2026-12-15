@@ -16,7 +16,11 @@
     "typecheck": "vue-tsc -p tsconfig.app.json --noEmit",
     "preview": "vite preview",
     "test:worker": "tsc -p tsconfig.worker.json && node --experimental-strip-types --test tests/*.test.mjs",
-    "test:ui": "node --experimental-strip-types --test tests/ui/*.test.mjs"
+    "test:ui": "node --experimental-strip-types --test tests/ui/*.test.mjs",
+    "demo": "vite --host 127.0.0.1 --port 5198 --strictPort --open /demo.html",
+    "build:demo": "vue-tsc -p tsconfig.app.json --noEmit && vite build --config vite.demo.config.ts",
+    "preview:demo": "vite preview --config vite.demo.config.ts --host 127.0.0.1 --port 5199 --strictPort --open /demo.html",
+    "test:demo": "node --experimental-strip-types --test tests/demo/*.test.mjs"
   },
   "dependencies": {
     "maplibre-gl": "5.24.1",
