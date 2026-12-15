@@ -1,6 +1,6 @@
 # 0005 装备归属、携带和实际使用
 
-> 装备业务规则继续有效。归属及其他角色选择按 [0006](0006-shared-role-cards.md) 支持多选。
+> 装备业务规则继续有效。归属及其他角色选择按 [0006](0006-shared-role-cards.md) 支持多选。产品、规格及角色库存按 [0008](0008-equipment-products-stock.md) 统一建档。
 
 2026-12-15 ｜ [Q8、Q9 已确认](../discovery/README.md) ｜ 取代[决策 0004](0004-equipment-loans.md)
 
