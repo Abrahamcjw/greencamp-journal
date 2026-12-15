@@ -37,4 +37,4 @@
 
 ## 当前未决定的事项
 
-[Discovery](../discovery/README.md) 已确认 Q1–Q12 的产品范围。AOI、POI 和路线专属数据层见 [ADR 0009](../adr/0009-map-trail-layers.md)，尚未实施。统一路线库、轨迹导入与 AOI 自动归档见 [ADR 0010](../adr/0010-unified-route-library.md)，尚未实施；现有路线底图为构建时提供的文件。快捷新建中间入口的名称与用途、出行记录与回忆布局，以及库存和费用的具体计算规则仍按相应 Specs 完善。其他可能的新需求尚未确认，当前不增加开发任务。
+[Discovery](../discovery/README.md) 已确认 Q1–Q12 的产品范围。AOI、POI 和路线专属数据层见 [ADR 0009](../adr/0009-map-trail-layers.md)，尚未实施。统一路线库、轨迹导入与 AOI 自动归档见 [ADR 0010](../adr/0010-unified-route-library.md)，尚未实施；现有路线底图为构建时提供的文件。快捷新建的中间类型已确认为路线。出行记录与回忆布局，以及库存和费用的具体计算规则仍按相应 Specs 完善。其他可能的新需求尚未确认，当前不增加开发任务。
