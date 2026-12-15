@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f9f7ee">
+  <title>绿色营地 · greencamp journal</title>
+  <link rel="icon" href="/greencamp.svg" type="image/svg+xml">
+  <style>
+    * { box-sizing: border-box }
+    body {
+      margin: 0;
+      min-height: 100vh;
+      min-height: 100svh;
+      display: grid;
+      place-items: center;
+      background: #f9f7ee;
+      color: #000;
+      text-align: center;
+      font-family: system-ui, "PingFang SC", "Microsoft YaHei", sans-serif;
+    }
+    main { padding: 36px 0 9vh }
+    .mark { width: clamp(96px, 26vw, 124px); height: auto; display: block; margin: auto }
+    h1 { font-size: clamp(32px, 8vw, 40px); letter-spacing: .15em; padding-left: .15em; margin: 26px 0 4px }
+    p { margin: 0 }
+    .name { font: italic clamp(18px, 5vw, 22px) Georgia, serif; letter-spacing: .025em }
+    .status { margin-top: 36px; color: #555; font-size: 14px; letter-spacing: .18em; padding-left: .18em }
+    .status::before, .status::after { content: ""; display: inline-block; vertical-align: middle; width: 28px; height: 1px; background: #bbb; margin: 0 14px }
+  </style>
+</head>
+<body>
+  <main>
+    <img class="mark" src="/greencamp.svg" width="112" height="112" alt="">
+    <h1>绿色营地</h1>
+    <p class="name" lang="en">greencamp journal</p>
+    <p class="status">正在筹备中</p>
+  </main>
+</body>
+</html>

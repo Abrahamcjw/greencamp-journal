@@ -1,0 +1,20 @@
+{
+  "name": "绿色营地 · greencamp journal",
+  "short_name": "绿色营地",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F1F5F0",
+  "theme_color": "#F1F5F0",
+  "icons": [
+    {
+      "src": "/greencamp.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    },
+    {
+      "src": "/greencamp-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

@@ -1,0 +1,19 @@
+{
+  // Local D1 and R2 only. This UUID does not identify a provisioned Cloudflare resource.
+  "name": "greencamp-journal-outdoor",
+  "main": "server/index.ts",
+  "compatibility_date": "2026-12-04",
+  "vars": { "PUBLIC_READ_ACCESS": "true" },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "greencamp-journal-outdoor",
+      "database_id": "00000000-0000-4000-8000-000000000098",
+      "migrations_dir": "migrations"
+    }
+  ],
+  "triggers": { "crons": ["*/15 * * * *"] },
+  "r2_buckets": [
+    { "binding": "MEDIA", "bucket_name": "greencamp-journal-outdoor-media" }
+  ]
+}

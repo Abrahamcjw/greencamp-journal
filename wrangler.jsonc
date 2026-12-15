@@ -1,0 +1,27 @@
+{
+  "name": "greencamp-journal",
+  "main": "server/index.ts",
+  "compatibility_date": "2026-12-14",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "camping.606935.xyz", "custom_domain": true }],
+  "vars": { "PUBLIC_READ_ACCESS": "false" },
+  "d1_databases": [{
+    "binding": "DB",
+    "database_name": "greencamp-journal-db",
+    "database_id": "e3ad25d0-6554-4465-973a-5dd6d92a371a",
+    "migrations_dir": "migrations"
+  }],
+  "r2_buckets": [{ "binding": "MEDIA", "bucket_name": "greencamp-journal-media" }],
+  "triggers": { "crons": ["*/15 * * * *"] },
+  "assets": {
+    "directory": "./dist",
+    "run_worker_first": [
+      "/auth", "/auth/*", "/map", "/map/*", "/markers", "/markers/*", "/groups", "/groups/*",
+      "/trails", "/trails/*", "/records", "/records/*", "/media", "/media/*",
+      "/equipment", "/equipment/*", "/rigs", "/rigs/*", "/search", "/summary",
+      "/trips", "/trips/*", "/catches", "/catches/*", "/species", "/species/*",
+      "/techniques", "/techniques/*", "/loadouts", "/loadouts/*"
+    ]
+  }
+}
