@@ -2,6 +2,7 @@ import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useTabMotion } from './tabMotion.ts'
 
 interface Tray {
+  variableWidth?: () => boolean
   available: () => boolean
   open: () => boolean
   toggle: () => void
@@ -88,13 +89,16 @@ export function useTabGesture<T extends string>(
     const rect = barRef.value.getBoundingClientRect()
     const sw = (rect.width - PAD * 2) / tabs.length
     const maxX = sw * (tabs.length - 1)
-    const startIdx = indexAtClientX(e.clientX, rect.left, sw)
+    const hit = tray?.variableWidth?.() && e.target instanceof Element
+      ? e.target.closest('[role="tab"]') : null
+    const startIdx = hit ? Array.from(barRef.value.querySelectorAll('[role="tab"]')).indexOf(hit)
+      : indexAtClientX(e.clientX, rect.left, sw)
     if ((motion && scrub) || sw <= 0) return
     let base = startIdx
     if (motion) {
       e.preventDefault()
       const current = motion.current.value
-      if (Math.abs((e.clientX - rect.left - PAD) / sw - .5 - current) < .51) {
+      if ((!hit || startIdx === activeIndex.value) && Math.abs((e.clientX - rect.left - PAD) / sw - .5 - current) < .51) {
         base = Math.max(0, Math.min(tabs.length - 1, current))
       }
       motion.aim(base)
@@ -172,7 +176,8 @@ export function useTabGesture<T extends string>(
         const tab = tabs[idx]
         if (tab && tab.id !== active()) select(tab.id)
       } else {
-        const idx = indexAtClientX(e.clientX, state.rectLeft, state.sw)
+        const idx = tray?.variableWidth?.() ? state.startIdx
+          : indexAtClientX(e.clientX, state.rectLeft, state.sw)
         const tab = tabs[idx]
         if (tab) {
           if (tab.id === active() && tray?.available()) tray?.toggle()

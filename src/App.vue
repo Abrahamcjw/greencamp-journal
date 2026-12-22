@@ -260,7 +260,8 @@ const ComponentPreview = defineAsyncComponent(() => import('./views/ComponentPre
 const authenticated = ref(false), publicRead = ref(false), showLogin = ref(false), checking = ref(true), busy = ref(false), error = ref('')
 const username = ref(''), password = ref('')
 type AppearanceMode = 'system' | 'light' | 'dark'
-const storedTheme = localStorage.getItem('greencamp-appearance')
+const storedTheme = import.meta.env.MODE === 'demo' && new URLSearchParams(location.search).get('glass') === 'dark'
+  ? 'dark' : localStorage.getItem('greencamp-appearance')
 const appearanceMode = ref<AppearanceMode>(storedTheme === 'light' || storedTheme === 'dark' ? storedTheme : 'system')
 const appearance = ref<'light' | 'dark'>('light')
 const colorScheme = window.matchMedia('(prefers-color-scheme: dark)')

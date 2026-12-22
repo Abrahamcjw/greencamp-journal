@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { experiment, glass } from '../../ui/glassExperiment'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useId, watch } from 'vue'
 import type { MemoryPost } from '../../../shared/memory-posts.ts'
 import { memoryPhotos } from '../../ui/memoryFeed.ts'
@@ -56,24 +57,26 @@ onBeforeUnmount(() => observer?.disconnect())
 <template>
   <article class="memory-post" :data-id="post.id">
     <h2 :class="{ 'ui-muted': location === '地点未设置' }">{{ location }}</h2>
-    <PhotoCarousel v-model:index="index" progressive :photos="photos" :disable-view="disableView" @view="emit('view', $event)" @actions="emit('actions', $event)" />
-    <button v-for="trail in post.trails" :key="trail.id" type="button" class="memory-trail" @click="emit('trail',trail.id)"><AppIcon name="hike"/>{{trail.name}}</button>
-    <div class="memory-caption">
-      <button type="button" class="memory-like" :aria-pressed="post.liked" :disabled="busy || publicRead"
-        :aria-label="post.liked ? '取消喜欢' : '喜欢'" @click="emit('like')">
-        <AppIcon name="thumbup" />{{ post.like_count }}
-      </button>
-      <div v-show="post.body" ref="text" class="memory-text" :class="{ expanded }">
-        <p ref="line">
-          <button v-if="expanded" type="button" class="memory-collapse" aria-expanded="true"
-            aria-label="收起正文" :aria-describedby="bodyId" @click="toggleBody">
-            <span :id="bodyId">{{ post.body }}</span>
-          </button>
-          <template v-else>{{ firstLine }}</template>
-        </p>
-        <button v-if="!expanded && more" type="button" aria-expanded="false" @click="toggleBody">… 更多</button>
+    <PhotoCarousel :fan="glass === 'fan' && photos.length > 1" v-model:index="index" progressive :photos="photos" :disable-view="disableView" @view="emit('view', $event)" @actions="emit('actions', $event)" />
+    <div class="memory-info" :style="experiment ? undefined : {display:'contents'}">
+      <button v-for="trail in post.trails" :key="trail.id" type="button" class="memory-trail" @click="emit('trail',trail.id)"><AppIcon name="hike"/>{{trail.name}}</button>
+      <div class="memory-caption">
+        <button type="button" class="memory-like" :aria-pressed="post.liked" :disabled="busy || publicRead"
+          :aria-label="post.liked ? '取消喜欢' : '喜欢'" @click="emit('like')">
+          <AppIcon name="thumbup" />{{ post.like_count }}
+        </button>
+        <div v-show="post.body" ref="text" class="memory-text" :class="{ expanded }">
+          <p ref="line">
+            <button v-if="expanded" type="button" class="memory-collapse" aria-expanded="true"
+              aria-label="收起正文" :aria-describedby="bodyId" @click="toggleBody">
+              <span :id="bodyId">{{ post.body }}</span>
+            </button>
+            <template v-else>{{ firstLine }}</template>
+          </p>
+          <button v-if="!expanded && more" type="button" aria-expanded="false" @click="toggleBody">… 更多</button>
+        </div>
+        <time class="ui-muted" :datetime="post.date || undefined">{{ post.date || '日期未设置' }}</time>
       </div>
-      <time class="ui-muted" :datetime="post.date || undefined">{{ post.date || '日期未设置' }}</time>
     </div>
   </article>
 </template>

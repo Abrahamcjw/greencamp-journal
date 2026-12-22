@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { experiment } from '../ui/glassExperiment'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 
 const props = withDefaults(defineProps<{
@@ -212,7 +213,7 @@ onBeforeUnmount(() => { drag = null })
 </script>
 
 <template>
-  <Transition name="sheet-fade">
+  <Transition name="sheet-fade" :appear="experiment">
     <div v-if="open" class="ios-sheet-backdrop" :style="backdropStyle" @click.self="emit('close')" @keydown.esc.stop="emit('close')">
       <section
         class="ios-drag-sheet ui-glass"

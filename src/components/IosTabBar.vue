@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { capsule } from '../ui/glassExperiment'
 import { computed } from 'vue'
 import { trayGeometry } from '../ui/tabMotion.ts'
 import { useTabGesture } from '../ui/useTabGesture.ts'
@@ -45,16 +46,31 @@ const tabs = (import.meta.env.MODE==='demo'? demoTabs : rootTabs).map(id => ({ i
 
 const { barRef, slotWidth, motion, lensStyle, events, onTabClick } =
   useTabGesture(tabs, () => props.active, id => emit('select', id), {
+    variableWidth: () => !!layout.value,
     available: () => props.hasTray, open: () => expanded.value,
     toggle: () => emit('toggleTray'), set: open => emit('setTray', open)
   })
 
 const dock = motion!
+// Keep the moving selection, hit areas and tray anchor in the same coordinates.
+const layout = computed(() => {
+  const sw = slotWidth.value
+  if (!capsule || sw < 49) return null
+  const extra = Math.min(38, (sw - 44) * tabs.length)
+  const step = sw - extra / tabs.length
+  const pos = Math.min(tabs.length - 1, Math.max(0, dock.current.value))
+  const widths = tabs.map((_, i) => step + extra * Math.max(0, 1 - Math.abs(i - pos)))
+  return {
+    columns: widths.map(w => w + 'px').join(' '),
+    lens: { width: (step + extra) + 'px', transform: 'translateX(' + pos * step + 'px)' },
+    anchor: step * (dock.origin.value + .5) + extra / 2
+  }
+})
 const shellStyle = computed(() => {
   const sw = slotWidth.value
   if (!sw) return {}
   const circles = props.trayItems?.filter(item => !item.primary).length ?? 0
-  return trayGeometry(dock.panel.value, sw * tabs.length + 8, 4 + (dock.origin.value + .5) * sw,
+  return trayGeometry(dock.panel.value, sw * tabs.length + 8, 4 + (layout.value?.anchor ?? (dock.origin.value + .5) * sw),
     props.actionIcon ? 66 : 0, circles, tabs[dock.origin.value].id)
 })
 
@@ -125,17 +141,17 @@ function onTrayUp(e: PointerEvent) {
       <div class="ios-tabbar-row">
         <div
           ref="barRef"
-          class="ios-tabbar" :style="{gridTemplateColumns: `repeat(${tabs.length},minmax(0,1fr))`}"
+          class="ios-tabbar" :class="{ capsule: layout }" :style="{gridTemplateColumns: layout?.columns ?? `repeat(${tabs.length},minmax(0,1fr))`}"
           role="tablist"
           v-on="events"
         >
-          <span class="ios-tabbar-lens" :style="lensStyle" aria-hidden="true"></span>
+          <span class="ios-tabbar-lens" :style="layout?.lens ?? lensStyle" aria-hidden="true"></span>
           <button
             v-for="(tab, idx) in tabs"
             :key="tab.id"
             type="button"
             role="tab"
-            class="ios-tabbar-item"
+            class="ios-tabbar-item" :aria-label="tab.label"
             :style="dock.itemStyle(idx)"
             :aria-selected="active === tab.id"
             :aria-expanded="tab.id === active && hasTray ? expanded : undefined"

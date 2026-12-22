@@ -5,7 +5,7 @@ import { photoHeightRatio, slideAxis, slideTarget } from '../ui/memoryFeed.ts'
 import PhotoImage from './PhotoImage.vue'
 import PhotoThumbnails from './PhotoThumbnails.vue'
 
-const props = defineProps<{ photos: MediaDraft[]; disableView?: boolean; thumbnails?: boolean; progressive?: boolean }>()
+const props = defineProps<{ photos: MediaDraft[]; fan?: boolean; disableView?: boolean; thumbnails?: boolean; progressive?: boolean }>()
 const emit = defineEmits<{ view: [index: number]; actions: [index: number] }>()
 const index = defineModel<number>('index', {default: 0})
 const offset = ref(0), counting = ref(false)
@@ -17,6 +17,16 @@ const ratio = computed(() => ratios.value.reduce((a, b) => Math.max(a, b), 0) ||
 const multiple = computed(() => props.photos.length > 1)
 let counter: ReturnType<typeof setTimeout>, hold: ReturnType<typeof setTimeout>
 let press: { id: number; x: number; y: number; width: number; time: number; dragging: boolean } | null = null
+const fanStart = computed(() => Math.max(0, Math.min(index.value - 1, props.photos.length - 3)))
+function fanStyle(i: number) {
+  const distance = i - fanStart.value - (Math.min(3, props.photos.length) - 1) / 2
+  return {
+    '--distance': distance,
+    '--drag': offset.value * .32 + 'px',
+    visibility: Math.abs(distance) > 1 ? 'hidden' as const : undefined,
+    zIndex: i === index.value ? 2 : 1
+  }
+}
 function measure(e: Event, key: string) {
   const img = e.target
   if (img instanceof HTMLImageElement && img.naturalWidth) measured.value[key] = img.naturalHeight / img.naturalWidth
@@ -80,7 +90,12 @@ function up(e: PointerEvent) {
   const { dragging, width, time, x } = press
   cancel()
   if (dragging) select(slideTarget(index.value, props.photos.length, e.clientX - x, width, performance.now() - time))
-  else view()
+  else if (props.fan) {
+    const frame = document.elementFromPoint(e.clientX, e.clientY)?.closest('.picture-frame')
+    const i = frame?.parentElement ? Array.from(frame.parentElement.children).indexOf(frame) : -1
+    if (i >= 0 && i !== index.value) select(i)
+    else view()
+  } else view()
 }
 watch(() => props.photos.map(p => p.key).join(','), () => {
   cancel()
@@ -90,7 +105,7 @@ onBeforeUnmount(() => { cancel(); clearTimeout(counter) })
 </script>
 
 <template>
-  <div class="picture-carousel">
+  <div class="picture-carousel" :class="{ fan }">
     <!-- Pointer events already handle taps and holds. A synthetic click on release can dismiss the newly opened sheet. -->
     <div v-if="photos.length || $slots.empty" class="picture-window" :class="{ 'ui-empty-box': !photos.length }"
       :role="disableView ? 'group' : 'button'" tabindex="0" @touchmove="touchMove" @touchend="$event.cancelable && $event.preventDefault()"
@@ -102,10 +117,11 @@ onBeforeUnmount(() => { cancel(); clearTimeout(counter) })
       @keydown.right.prevent="select(index + 1)" @keydown.shift.f10.prevent="actions">
       <slot v-if="!photos.length" name="empty" />
       <div v-else class="picture-strip" :class="{ dragging: offset }" :style="{ transform: 'translate3d(calc(' + (-index * 100) + '% + ' + offset + 'px),0,0)' }">
-        <div v-for="(photo, i) in photos" :key="photo.key" class="picture-frame" :aria-hidden="i !== index"
+        <div v-for="(photo, i) in photos" :key="photo.key" class="picture-frame"
+          :style="fan ? fanStyle(i) : undefined" :aria-hidden="i !== index"
           @load.capture="measure($event, photo.key)">
           <PhotoImage v-if="ratios[i] && ratios[i] < ratio && Math.abs(i - index) <= 1" class="picture-blur" variant="thumb" :photo="photo" />
-          <PhotoImage v-if="Math.abs(i - index) <= 1" :photo="photo" fit="contain"
+          <PhotoImage v-if="fan ? i >= fanStart && i < fanStart + 3 : Math.abs(i - index) <= 1" :photo="photo" :fit="fan ? 'cover' : 'contain'"
             :variant="i === index ? 'full' : 'thumb'" :progressive="progressive" :alt="'照片 ' + (i + 1)" />
         </div>
       </div>
