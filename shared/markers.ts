@@ -1,27 +1,27 @@
 export const markerKinds = {
-  pin: { label: '主标注', color: '#197553', keywords: ['标点', '地点', '位置', '点位', '标记', 'pin'] },
+  pin: { label: '主标注', color: '#2C5601', keywords: ['标点', '地点', '位置', '点位', '标记', 'pin'] },
   fish: { label: '钓点', color: '#f39a32', keywords: ['钓鱼', '钓位', '路亚', '垂钓', '野钓', '黑坑', '鱼塘', '鱼', '老黑', '翘嘴', '鲈鱼', '掉点', '调点', 'fish'] },
   parking: { label: '停车点', color: '#258ad6', keywords: ['停车', '停车场', '车位', '泊车', 'parking'] },
   camp: { label: '露营', color: '#b78b63', keywords: ['营地', '露营地', '扎营', '帐篷', '野营', '过夜', 'camp'] },
   waves: { label: '水域', color: '#338eac', keywords: ['水库', '湖', '河', '江', '溪', '湾', '塘', '湿地', '水边', '湖泊', 'water'] },
   mountain: { label: '爬山', color: '#748b59', keywords: ['山地', '山', '登高', '山顶', '登山', '观景', 'mountain'] },
-  hike: { label: '徒步', color: '#34C759', keywords: ['远足', '越野', '步道', '林道', '穿越', 'hike'] },
-  walk: { label: '步行', color: '#43ac67', keywords: ['步行入口', '入口', '散步', '走路', '小路', '下水口', 'walk'] },
+  hike: { label: '徒步', color: '#5DE372', keywords: ['远足', '越野', '步道', '林道', '穿越', 'hike'] },
+  walk: { label: '步行', color: '#429443', keywords: ['步行入口', '入口', '散步', '走路', '小路', '下水口', 'walk'] },
   car: { label: '驾车', color: '#258ad6', keywords: ['自驾', '开车', '公路', '路边', '车行', 'car'] },
   dog: { label: '遛狗', color: '#b78b63', keywords: ['狗', '宠物', '犬', '汪', '草坪', 'dog'] },
-  home: { label: '家', color: '#155D43', keywords: ['家里', '住处', '住宅', '回家', '住所', 'home'] },
+  home: { label: '家', color: '#142800', keywords: ['家里', '住处', '住宅', '回家', '住所', 'home'] },
   office: { label: '公司', color: '#338eac', keywords: ['办公', '上班', '单位', '写字楼', 'office'] },
-  shop: { label: '商店', color: '#298964', keywords: ['便利店', '超市', '小卖部', '补给', '购物', '买水', '户外店', 'shop', 'store'] },
+  shop: { label: '商店', color: '#41721B', keywords: ['便利店', '超市', '小卖部', '补给', '购物', '买水', '户外店', 'shop', 'store'] },
   restaurant: { label: '餐馆', color: '#FF9500', keywords: ['饭店', '餐厅', '美食', '吃饭', '小吃', '烧烤', '馆子', '干饭', '早饭', '晚饭', '补给', 'restaurant'] },
   toilet: { label: '厕所', color: '#14b8a6', keywords: ['公厕', '卫生间', '洗手间', '茅房', 'wc', 'toilet'] },
   gas: { label: '加油站', color: '#FF9500', keywords: ['加油', '油站', '中石油', '中石化', '补油', 'gas'] },
-  charge: { label: '充电桩', color: '#34C759', keywords: ['充电', '快充', '超充', '电车', '补电', '补能', 'charge'] },
+  charge: { label: '充电桩', color: '#5DE372', keywords: ['充电', '快充', '超充', '电车', '补电', '补能', 'charge'] },
   hospital: { label: '医院', color: '#ef5350', keywords: ['诊所', '药店', '急救', '医疗', '卫生院', 'hospital'] },
-  camera: { label: '拍照', color: '#155D43', keywords: ['打卡', '机位', '摄影', '风景', '出片', '照片', 'camera'] },
+  camera: { label: '拍照', color: '#142800', keywords: ['打卡', '机位', '摄影', '风景', '出片', '照片', 'camera'] },
   coffee: { label: '咖啡店', color: '#b78b63', keywords: ['咖啡', '茶饮', '奶茶', '休息', 'cafe', 'coffee'] },
-  hotel: { label: '酒店', color: '#197553', keywords: ['宾馆', '大酒店', '住宿', '开房', 'hotel'] },
+  hotel: { label: '酒店', color: '#2C5601', keywords: ['宾馆', '大酒店', '住宿', '开房', 'hotel'] },
   inn: { label: '旅馆', color: '#d89b31', keywords: ['民宿', '客栈', '农家乐', '青旅', '住宿', 'inn'] },
-  thumbup: { label: '好评', color: '#34C759', keywords: ['推荐', '不错', '赞', '宝藏', '必去', '风景好'] },
+  thumbup: { label: '好评', color: '#5DE372', keywords: ['推荐', '不错', '赞', '宝藏', '必去', '风景好'] },
   thumbdown: { label: '差评', color: '#ef5350', keywords: ['避雷', '坑', '不好', '踩坑', '环境差', '拉胯'] },
   flag: { label: '旗标', color: '#FF2D55', keywords: ['目标', '重点', '集合', 'flag'] },
   star: { label: '星标', color: '#d89b31', keywords: ['收藏', '最爱', '常去', '精选', 'star'] },
@@ -35,16 +35,16 @@ export function isFishingMarkerKind(kind: string): boolean {
 }
 
 export const markerColors = [
-  '#155D43',
-  '#197553',
-  '#298964',
+  '#142800',
+  '#2C5601',
+  '#41721B',
   '#FF2D55',
   '#ef5350',
   '#FF9500',
   '#f39a32',
   '#d89b31',
-  '#34C759',
-  '#43ac67',
+  '#5DE372',
+  '#429443',
   '#14b8a6',
   '#338eac',
   '#258ad6',
@@ -133,9 +133,14 @@ export interface MarkerActivity {
 // Preserve saved marker values when editing unrelated fields.
 export function markerDisplayColor(color: string): string {
   switch (color.toLowerCase()) {
-    case '#7960b7': return '#197553'
-    case '#5e5ce6': return '#155D43'
-    case '#af52de': return '#298964'
+    case '#155d43': return '#142800'
+    case '#197553': return '#2C5601'
+    case '#298964': return '#41721B'
+    case '#34c759': return '#5DE372'
+    case '#43ac67': return '#429443'
+    case '#7960b7': return '#2C5601'
+    case '#5e5ce6': return '#142800'
+    case '#af52de': return '#41721B'
     default: return color
   }
 }

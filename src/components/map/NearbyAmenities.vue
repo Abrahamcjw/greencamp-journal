@@ -20,8 +20,8 @@ interface AmenityMeta {
 const AMENITIES: readonly AmenityMeta[] = [
   {type:'parking',label:'停车场',shortLabel:'停车',icon:'parking',color:'#258ad6',markerKind:'parking',defaultRadius:3000},
   {type:'toilet',label:'公共厕所',shortLabel:'公厕',icon:'toilet',color:'#14b8a6',markerKind:'toilet',defaultRadius:3000},
-  {type:'store',label:'便利店',shortLabel:'便利店',icon:'shop',color:'#197553',markerKind:'shop',defaultRadius:3000},
-  {type:'camera',label:'拍摄位置',shortLabel:'拍照',icon:'camera',color:'#155D43',markerKind:'camera',defaultRadius:3000},
+  {type:'store',label:'便利店',shortLabel:'便利店',icon:'shop',color:'#2C5601',markerKind:'shop',defaultRadius:3000},
+  {type:'camera',label:'拍摄位置',shortLabel:'拍照',icon:'camera',color:'#142800',markerKind:'camera',defaultRadius:3000},
 ]
 
 const RADII = [1000, 3000, 5000, 10000] as const

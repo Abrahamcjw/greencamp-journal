@@ -124,7 +124,7 @@ export async function readMap(db: DatabaseSession) {
 export async function createMarker(request: Request, db: DatabaseSession) {
   const {data,write} = await input(request), saved = await replay(db,write)
   if (saved) return saved
-  fields(data,['name','kind','color','lat','lon','group_id','new_group_name','media_id'])
+  fields(data,['name','kind','color','lat','lon','group_id','new_group_name','media_id','trail_id'])
   const kind = kindOf(data.kind), name = nameOf(data.name,kind), color = colorOf(data.color)
   const lat = coordinate(data.lat,90), lon = coordinate(data.lon,180)
   const statements: Statement[] = [], id = crypto.randomUUID()
@@ -136,6 +136,14 @@ export async function createMarker(request: Request, db: DatabaseSession) {
   }
   const now = new Date().toISOString()
   statements.push(db.prepare('INSERT INTO markers(id,group_id,name,kind,color,lat,lon,created_at) VALUES(?,?,?,?,?,?,?,?)').bind(id,groupId,name,kind,color,lat,lon,now))
+  if (data.trail_id !== undefined) {
+    const trail = data.trail_id
+    if (!validId(trail)) return invalid('路线编号无效')
+    if (!await db.prepare('SELECT id FROM trails WHERE id=?').bind(trail).first())
+      throw new AppError(404,'TRAIL_NOT_FOUND','路线不存在')
+    statements.push(db.prepare('INSERT INTO trail_markers(trail_id,marker_id,position) SELECT ?,?,coalesce(max(position),-1)+1 FROM trail_markers WHERE trail_id=?').bind(trail,id,trail))
+    statements.push(db.prepare('UPDATE trails SET revision=revision+1,updated_at=? WHERE id=?').bind(now,trail))
+  }
   statements.push(appendSnapshots(db,groupId,[id]))
   if (mediaId !== undefined) statements.push(db.prepare('INSERT INTO media_links(id,media_id,group_id,marker_id,position,created_at) VALUES(?,?,?,?,(SELECT coalesce(max(position),-1)+1 FROM media_links WHERE group_id=?),?)').bind(crypto.randomUUID(),mediaId,groupId,id,groupId,now))
   return commitWrite(db,write,statements,{marker_id:id,group_id:groupId},201)

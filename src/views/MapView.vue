@@ -4,6 +4,7 @@ import { markerPage, refreshMapSource, type PreviewTab } from '../map/preview.ts
 import type { UsageSource, usageScope } from '../equipment/detail.ts'
 import type { SpeciesMapScope } from '../../shared/catches.ts'
 type BrowseMap = SpeciesMapScope | (UsageSource & ReturnType<typeof usageScope>)
+import {basemap,onlineImagery,type RoutePoint} from '../map/routeMap.ts'
 import {computed,nextTick,onActivated,onMounted,onBeforeUnmount,onDeactivated,ref,watch} from 'vue'
 import MemoryTimeline from '../components/memories/MemoryTimeline.vue'
 import PhotoViewer from '../components/PhotoViewer.vue'
@@ -30,7 +31,7 @@ import TripDetail from '../components/map/TripDetail.vue'
 import PlaceDetailSheet from '../components/map/PlaceDetailSheet.vue'
 import NearbyDetailSheet from '../components/map/NearbyDetailSheet.vue'
 const emit=defineEmits<{logout:[];expired:[];equipment:[];toggleAppearance:[];menu:[];consumedTarget:[];openTrails:[LibraryScope & {trailId?:string}];openMemories:[{id:string;name:string}];openLibrary:[LibraryScope & {kind:LibraryKind}];navBack:[];chromeHidden:[boolean];trayState:[{open:boolean;satellite:boolean;locating:boolean}]}>()
-const props=defineProps<{keyboardOpen?:boolean;fromTrail?:boolean;atlas?:BrowseMap;publicRead?:boolean;appearanceMode?:'system'|'light'|'dark';openTarget?:{markerId:string;groupId:string;page:number}|null;backLabel?:string}>()
+const props=defineProps<{routePoint?:RoutePoint;keyboardOpen?:boolean;fromTrail?:boolean;atlas?:BrowseMap;publicRead?:boolean;appearanceMode?:'system'|'light'|'dark';openTarget?:{markerId:string;groupId:string;page:number}|null;backLabel?:string}>()
 type Mode='browse'|'groups'|'search'|'place'|'editor'|'group-picker'|'photo'|'pick'|'detail'|'associate'
 type Camera=ReturnType<InstanceType<typeof MapCanvas>['getCamera']>
 type PointRef={id:string;groupId:string}
@@ -90,7 +91,7 @@ const searchOpen=ref(false),searchPlaces=ref<PlaceResult[]>([]),searchPreviewMar
 const activePlace=ref<PlaceResult|null>(null)
 const photoPlace=ref<string>(), placePhotos=ref<MediaDraft[]>([]), placeIndex=ref(0)
 const nearbyPlaces=ref<NearbyPlace[]>([]),activeNearbyId=ref(''),activeNearby=ref<NearbyAmenity|null>(null)
-const busy=ref(false),loading=ref(false),error=ref(''),mapStatus=ref(''),basemap=ref<'street'|'satellite'>('street'),menu=ref<'layers'|'add'|null>(null)
+const busy=ref(false),loading=ref(false),error=ref(''),mapStatus=ref(''),menu=ref<'layers'|'add'|null>(null)
 const trayOpen=ref(false)
 let restoreTrayAfterPhoto=false
 function setTray(open:boolean){
@@ -103,7 +104,7 @@ function runTrayAction(action:'mark'|'photo'|'layers'|'locate'){
   if(props.atlas)return
   if(action==='mark'){restoreTrayAfterPhoto=false;setTray(false);void locate(true);return}
   if(action==='photo'){restoreTrayAfterPhoto=trayOpen.value;setTray(false);openPhoto();return}
-  if(action==='layers'){basemap.value=basemap.value==='satellite'?'street':'satellite';return}
+  if(action==='layers'){onlineImagery.value=true;basemap.value=basemap.value==='satellite'?'street':'satellite';return}
   if(action==='locate'){void locate(false)}
 }
 const location=ref<Coordinate|null>(null),canvas=ref<InstanceType<typeof MapCanvas>>()
@@ -156,6 +157,7 @@ function pickInitialCluster(list:Marker[]){
   return best
 }
 let initialFitted=false
+let routeDraft=props.routePoint
 function tryOpenTarget(){
   const t=props.openTarget
   if(!t||!data.value.markers.length)return
@@ -172,7 +174,11 @@ async function reload(){
   loading.value=true;error.value=''
   try{
     await reloadMap();refresh.value++
-    if(props.atlas){
+    if(routeDraft&&!props.publicRead&&!initialFitted){
+      initialFitted=true
+      const [lon,lat]=routeDraft.point
+      begin({lon,lat})
+    }else if(props.atlas){
       if(props.atlas.markerId&&!selected.value){
         const marker=visible.value.find(item=>item.id===props.atlas?.markerId)
         if(marker)selectSourceMarker(marker)
@@ -581,6 +587,7 @@ function cancel(){
   }
   if(editSnapshot){void restoreEdit(editSnapshot);return}
   draft.value=null;activeSearchPlaceId.value=''
+  if(routeDraft){routeDraft=undefined;mode.value='browse';emit('navBack');return}
   mode.value=draftOrigin==='photo'?'photo':draftOrigin==='search'&&searchOpen.value?'search':'browse'
   if(mode.value==='search'){
     void nextTick(()=>{
@@ -670,8 +677,8 @@ async function saveMarker(again:boolean){
         body.group_id=gid
         draft.value={...d,groupId:gid,newGroupName:''}
       }
-      const result=await write.createMarker({...body,...d.coordinate!,...(ids[0]?{media_id:ids[0]}:{})})
-      id=result.marker_id;g=result.group_id
+      const result=await write.createMarker({...body,...d.coordinate!,...(routeDraft?{trail_id:routeDraft.trailId}:{}),...(ids[0]?{media_id:ids[0]}:{})})
+      id=result.marker_id;g=result.group_id;routeDraft=undefined
     }
     const snapshot=editSnapshot;editSnapshot=null
     const completed=new Set(d.photos.map(photo=>photo.key))
@@ -878,19 +885,35 @@ import {routes as readRoutes,areasOf} from '../preview/state.ts'
 import type {Trail} from '../../shared/trails.ts'
 import TrailMap from '../components/TrailMap.vue'
 import IosBottomSheet from '../components/IosBottomSheet.vue'
+const showPins=ref(false)
+const overview=computed(()=>demoMap&&!props.atlas&&!showPins.value&&mode.value==='browse'&&!addingGroup.value&&!props.openTarget)
 const demoMap=import.meta.env.MODE==='demo'
 const hikes=ref<Trail[]>([]),region=ref(''),routePanel=ref(false),hike=ref<Trail>()
-const regions=computed(()=>areasOf(hikes.value))
+const regions=computed(()=>areasOf(hikes.value).map(a=>({
+  ...a,name:({'杭州 · 临安区':'天目山一带 · 临安','台州 · 临海市':'大雷山一带 · 临海'} as Record<string,string>)[a.id]??a.name
+})))
 let previousCamera:Camera|undefined
 function paintRoutes(){
   if(!demoMap||props.atlas)return
   canvas.value?.showAreas(regions.value)
   if(hike.value?.track)canvas.value?.showTrack(hike.value.track)
+  else if(overview.value){
+    const tracks=hikes.value.flatMap(t=>t.track?[t.track]:[])
+    if(tracks.length){
+      canvas.value?.showTrack(tracks[0],tracks.slice(1),true)
+      canvas.value?.fitBoundsWithSheet(tracks.flat().map(([lon,lat])=>({lon,lat})),0,0)
+    }
+  }else canvas.value?.clearTrack()
 }
 onActivated(async()=>{
   if(!demoMap||props.atlas)return
-  try{hikes.value=await readRoutes();paintRoutes()}catch{mapStatus.value='路线读取失败'}
+  try{
+    hikes.value=await readRoutes()
+    paintRoutes()
+    if(!navigator.onLine&&overview.value)showRegion('')
+  }catch{mapStatus.value='路线读取失败'}
 })
+watch(overview,()=>paintRoutes())
 function showRegion(id:string){
   if(mode.value!=='browse'||addingGroup.value||hike.value||props.atlas)return
   region.value=id
@@ -907,6 +930,11 @@ async function confirmRegion(){
     paintRoutes()
   }catch{mapStatus.value='区域保存失败'}
 }
+function openRegionalTrail(t:Trail){
+  if(navigator.onLine)return viewHike(t)
+  routePanel.value=false
+  emit('openTrails',{markerId:'',name:t.name,trailId:t.id})
+}
 function viewHike(t:Trail){
   if(!t.track)return
   previousCamera=canvas.value?.getCamera()
@@ -917,6 +945,7 @@ function viewHike(t:Trail){
 function exitHike(reopen=true){
   hike.value=undefined
   canvas.value?.clearTrack()
+  paintRoutes()
   if(previousCamera)canvas.value?.restoreCamera(previousCamera)
   routePanel.value=reopen
 }
@@ -924,7 +953,7 @@ watch(mode,v=>{if(v!=='browse'&&hike.value)exitHike(false)})
 </script>
 <template>
   <section ref="shell" class="map-shell" @pointerdown.capture="detailDown">
-    <MapCanvas ref="canvas" :markers="canvasMarkers" :selected="selectedId" :related-ids="mode==='associate'?checkedLinks:relatedIds" :linking="mode==='associate'" :group-mode="mode==='associate'||mode==='detail'&&detailScope==='group'&&!nearbyPlaces.length" :draft="draft" :search-results="linkSearch?searchPlaces:searchOpen?searchPlaces.filter(p=>p.id!==activeSearchPlaceId):(activePlace?[activePlace]:[])" :nearby-results="mode==='detail'?nearbyPlaces:[]" :active-nearby-id="activeNearbyId" :picking="mode==='pick'" :detail="(mode==='detail'||mode==='place')&&!detailViewerOpen&&!deleting" :location="location" :basemap="basemap" @select="canvasSelect" @select-place="mode==='associate'?associatePlace($event):openPlace($event)" @select-nearby="focusNearby" @point="point" @blank="onMapBlank" @zoom-action="dir=>setTray(dir==='out')" @camera-ready="onCameraReady" @settled="onCameraSettled" @status="mapStatus=$event" @ready="scheduleDetailFit();paintRoutes()" @select-area="showRegion" />
+    <MapCanvas ref="canvas" :markers="overview?[]:canvasMarkers" :selected="selectedId" :related-ids="mode==='associate'?checkedLinks:relatedIds" :linking="mode==='associate'" :group-mode="mode==='associate'||mode==='detail'&&detailScope==='group'&&!nearbyPlaces.length" :draft="draft" :search-results="linkSearch?searchPlaces:searchOpen?searchPlaces.filter(p=>p.id!==activeSearchPlaceId):(activePlace?[activePlace]:[])" :nearby-results="mode==='detail'?nearbyPlaces:[]" :active-nearby-id="activeNearbyId" :picking="mode==='pick'" :detail="(mode==='detail'||mode==='place')&&!detailViewerOpen&&!deleting" :location="location" :basemap="basemap" @select="canvasSelect" @select-place="mode==='associate'?associatePlace($event):openPlace($event)" @select-nearby="focusNearby" @point="point" @blank="onMapBlank" @zoom-action="dir=>setTray(dir==='out')" @camera-ready="onCameraReady" @settled="onCameraSettled" @status="mapStatus=$event" @ready="scheduleDetailFit();paintRoutes()" @select-area="showRegion" />
     <span class="map-attrib" aria-hidden="true">{{basemap==='satellite'?'© Esri · OpenStreetMap':'© OpenFreeMap · OpenStreetMap'}}</span>
     <header v-if="atlas && (mode==='browse' || (mode==='detail'&&!detailViewerOpen&&detailDetent!=='full'))" class="top">
       <div class="scopehead">
@@ -936,7 +965,8 @@ watch(mode,v=>{if(v!=='browse'&&hike.value)exitHike(false)})
     </header>
     <header v-else-if="mode==='browse'&&!atlas" class="top">
       <div class="scopehead">
-        <SourceHeader :back-label="addingGroup ? undefined : activeGroupFilter !== 'all' ? '返回全部分组' : backLabel"
+        <SourceHeader v-if="overview" :back-label="backLabel" @back="emit('navBack')" title="山地区域" :total="regions.length" :subtitle="hikes.length+' 条路线'" @filter="showRegion('')"/>
+        <SourceHeader v-else :back-label="addingGroup ? undefined : activeGroupFilter !== 'all' ? '返回全部分组' : backLabel"
           aria-label="筛选标点" :total="visible.length" :title="scopeName" :disabled="!!addingGroup"
           :subtitle="[kind==='all'?'全部类型':markerKinds[kind].label,visitFilter==='unvisited'?'没去过':visitFilter==='visited'?'去过':''].filter(Boolean).join(' · ')"
           @back="activeGroupFilter !== 'all' ? allGroups() : emit('navBack')"
@@ -947,20 +977,21 @@ watch(mode,v=>{if(v!=='browse'&&hike.value)exitHike(false)})
         <GlassButton label="完成" variant="primary" @click="finishAdding" />
       </div>
       <div v-else class="top-actions">
+        <button v-if="demoMap&&!atlas&&!hike" class="ui-glass" style="border-radius:22px;padding:10px" @click="showPins=!showPins">{{showPins?'路线':'标点'}}</button>
         <GlassButton v-if="demoMap&&!atlas&&!hike" icon="hike" label="区域路线" @click="showRegion('')"/>
         <GlassButton label="菜单" icon="ellipsis" @click="menu=null;setTray(false);emit('menu')" />
       </div>
     </header>
     <IosBottomSheet v-if="routePanel" label="区域路线" :half-ratio="0.48" @close="routePanel=false">
-      <template #header><div class="ui-row"><GlassButton :label="region?'全部区域':'关闭'" :icon="region?'back':'close'" @click="region?region='':routePanel=false"/><h2>{{region||'区域路线'}}</h2></div></template>
+      <template #header><div class="ui-row"><GlassButton :label="region?'全部区域':'关闭'" :icon="region?'back':'close'" @click="region?region='':routePanel=false"/><h2>{{regions.find(r=>r.id===region)?.name||'区域路线'}}</h2></div></template>
       <div v-if="!region" class="hig-list">
         <button class="hig-row" v-for="r in regions" :key="r.id" @click="region=r.id">{{r.name}} · {{hikes.filter(t=>t.location===r.id).length}} 条路线</button>
       </div>
       <GlassButton v-if="region.includes('待确认')" label="确认区域" variant="secondary" @click="confirmRegion"/>
-      <button v-for="t in hikes.filter(t=>t.location===region)" :key="t.id" class="hike-row ui-glass" @click="viewHike(t)">
+      <button v-for="t in hikes.filter(t=>t.location===region)" :key="t.id" class="hike-row ui-glass" @click="openRegionalTrail(t)">
         <TrailMap v-if="t.track" :track="t.track"/><b>{{t.name}}</b>{{t.distance_km}} 公里
       </button>
-      <p class="ui-muted">区域和地图标点为演示数据。</p>
+      <p class="ui-muted">山地区域按示例路线归组。</p>
     </IosBottomSheet>
     <div v-if="hike" class="hike-panel ui-glass">
       <button @click="emit('openTrails',{markerId:'',name:hike.name,trailId:hike.id})">{{hike.name}} · 详情</button>
@@ -996,7 +1027,7 @@ watch(mode,v=>{if(v!=='browse'&&hike.value)exitHike(false)})
     <GroupListOverlay v-if="mode==='groups'" :data="data" :value="filters" :public-read="publicRead" :busy="busy" :error="error" @back="mode='browse';error=''" @apply="applyFilters" @create="createGroup" @rename="renameGroup" @remove="g=>{deletingGroup=g;error=''}" />
     <MapSearch v-if="searchOpen" v-show="mode==='search'" :data="data" :center="canvas?.center()" :origin="location" @back="closeSearch" @select="m=>{closeSearch();select(m)}" @select-group="id=>{closeSearch();selectGroup(id)}" @coordinate="p=>{closeSearch();newAt(p)}" @place="openPlace" @preview="previewSearch" />
     <PhotoImportSheet v-if="mode==='photo'" :queue="photoQueue" :busy="photoBusy" :error="photoError" @close="closePhoto" @capture-start="startCapture" @files="queuePhotos" @choose="choosePhoto" />
-    <Transition :name="mode==='pick'?'':'map-editor'"><div ref="editorHost" v-if="draft" v-show="mode==='editor'" class="map-editor-host"><MarkerEditor :draft="draft" :groups="data.groups" :busy="busy" :error="error" @update="updateDraft" @save="saveMarker" @cancel="cancel" @relocate="mode='pick'" @group="mode='group-picker'" /></div></Transition>
+    <Transition :name="mode==='pick'?'':'map-editor'"><div ref="editorHost" v-if="draft" v-show="mode==='editor'" class="map-editor-host"><MarkerEditor :allow-continue="!routeDraft" :draft="draft" :groups="data.groups" :busy="busy" :error="error" @update="updateDraft" @save="saveMarker" @cancel="cancel" @relocate="mode='pick'" @group="mode='group-picker'" /></div></Transition>
     <GroupPickerOverlay v-if="mode==='group-picker'&&draft" :data="data" :draft="draft" @back="mode='editor'" @select="chooseDraftGroup" />
     <ConfirmDialog v-if="deletingGroup" title="删除分组" :message="'删除「'+deletingGroup.name+'」？标点和回忆将保留，可从全部分组打开。'" :busy="busy" :error="error" @cancel="deletingGroup=undefined;error=''" @confirm="removeGroup" />
     <ConfirmDialog v-if="deleting" title="删除标注" :message="`删除「${deleting.name}」？关联的回忆和路线将保留。`" :busy="busy" :error="error" @cancel="cancelDelete" @confirm="remove" />

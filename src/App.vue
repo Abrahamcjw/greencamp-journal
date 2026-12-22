@@ -18,7 +18,7 @@ import GlobalMenuSheet from './components/GlobalMenuSheet.vue'
 
 const demo=import.meta.env.MODE==='demo'
 const OutingsView=defineAsyncComponent(()=>import('./preview/OutingsView.vue'))
-const createTrip=ref(0),importRoute=ref(0),tripRoute=ref('')
+const createTrip=ref(0),importRoute=ref(demo&&location.hash==='#import'?1:0),tripRoute=ref('')
 function startTrip(route=''){
   tripRoute.value=route
   createTrip.value++
@@ -51,7 +51,7 @@ const pendingCreate = ref<'equipment' | 'rig' | null>(null)
 const trailsView = ref<InstanceType<typeof TrailsView>>()
 const libraryPaging = ref({page: 1, total: 0})
 const paging = libraryPaging
-type Source = { postId?:string; memories?: {id:string; name:string}; library?: LibraryScope & {kind: LibraryKind}; trails?: TrailScope; equipment?: DetailTarget; key?:number }
+type Source = { routePoint?:import('./map/routeMap.ts').RoutePoint; postId?:string; memories?: {id:string; name:string}; library?: LibraryScope & {kind: LibraryKind}; trails?: TrailScope; equipment?: DetailTarget; key?:number }
 let visit = 0
 const sources = ref<Source[]>([])
 const source = computed(() => sources.value[nav.value.stack.length])
@@ -260,7 +260,14 @@ const ComponentPreview = defineAsyncComponent(() => import('./views/ComponentPre
 const authenticated = ref(false), publicRead = ref(false), showLogin = ref(false), checking = ref(true), busy = ref(false), error = ref('')
 const username = ref(''), password = ref('')
 type AppearanceMode = 'system' | 'light' | 'dark'
-const storedTheme = localStorage.getItem('greencamp-appearance')
+const storedTheme = (()=>{try{return localStorage.getItem('greencamp-appearance')}catch{return null}})()
+const temporaryDemo=ref(false)
+function retryDemo(){
+  const url=new URL(location.href)
+  url.searchParams.set('temporary','1')
+  url.searchParams.set('retry',String(Date.now()))
+  location.replace(url.href)
+}
 const appearanceMode = ref<AppearanceMode>(storedTheme === 'light' || storedTheme === 'dark' ? storedTheme : 'system')
 const appearance = ref<'light' | 'dark'>('light')
 const colorScheme = window.matchMedia('(prefers-color-scheme: dark)')
@@ -268,7 +275,8 @@ const colorScheme = window.matchMedia('(prefers-color-scheme: dark)')
 function updateAppearance() {
   appearance.value = appearanceMode.value === 'system' ? (colorScheme.matches ? 'dark' : 'light') : appearanceMode.value
   document.documentElement.dataset.appearance = appearance.value
-  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', appearance.value === 'dark' ? '#0E141E' : '#F1F5F0')
+  document.documentElement.dataset.theme = appearance.value
+  document.querySelector('meta[name="theme-color"]')?.setAttribute('content', appearance.value === 'dark' ? '#10190F' : '#F7F8F4')
 }
 let stopKeyboard: (() => void) | undefined
 function preventPageZoom(e: Event) { e.preventDefault() }
@@ -299,9 +307,14 @@ onMounted(async () => {
   if (preview) { checking.value = false; return }
   try {
     const session = await api.request<{ authenticated: boolean; public_read?: boolean }>('/auth/session')
+    if(import.meta.env.MODE==='demo'){
+      temporaryDemo.value=(await import('../preview/local.js')).temporary
+      if(!session.authenticated)error.value='本地试用会话未能启动'
+    }
     authenticated.value = session.authenticated
     publicRead.value = session.public_read === true
   } catch (e) {
+    if(demo){error.value='完整试用版启动失败，请重试。原有记录已保留。';return}
     error.value = mediaError(e)
   } finally {
     checking.value = false
@@ -340,6 +353,7 @@ async function logout() {
 <template>
   <ComponentPreview v-if="preview" />
   <main v-else ref="screenRef" class="ui-screen" :data-appearance="appearance" @touchstart.passive="onEdgeTouchStart" @touchend.passive="onEdgeTouchEnd">
+    <div v-if="temporaryDemo" class="ui-muted demo-notice" role="status">临时试用 · 修改仅在当前页面有效，原有数据已保留</div>
     <KeepAlive v-if="(authenticated || publicRead) && !showLogin" :max="6">
       <EquipmentView
         v-if="activeTab === 'equipment'"
@@ -368,7 +382,7 @@ async function logout() {
       <TrailsView :create="importRoute" @started="importRoute=0" @outing="startTrip" v-else-if="activeTab === 'trails'" ref="trailsView"
         :key="source?.trails ? 'trails-' + source.key : 'trails'" :source="source?.trails"
         :public-read="!authenticated" :back-label="backLabel" @nav-back="goBack" @menu="menuOpen = true"
-        @open-marker="openMarkerOnMap" @open-equipment="openEquipmentTarget"
+        @route-point="pushModule('map',{routePoint:$event})" @open-marker="openMarkerOnMap" @open-equipment="openEquipmentTarget"
         @chrome-hidden="hiddenByTab.trails = $event"
         @expired="authenticated = false; selectTab(homeTab); if (!publicRead) error = '会话已过期，请重新登录'"
       />
@@ -397,7 +411,7 @@ async function logout() {
         :keyboard-open="keyboardOpen"
         :public-read="!authenticated && publicRead"
         :appearance-mode="appearanceMode"
-        :open-target="pendingMarker" :from-trail="nav.stack.at(-1)?.module === 'trails'"
+        :route-point="source?.routePoint" :open-target="pendingMarker" :from-trail="nav.stack.at(-1)?.module === 'trails'"
         :back-label="backLabel"
         @nav-back="goBack"
         @consumed-target="pendingMarker = null"
@@ -411,7 +425,11 @@ async function logout() {
       />
     </KeepAlive>
     <div v-else-if="checking" class="map-login"><p class="ui-muted">正在读取会话…</p></div>
-    <form v-else class="ios-login-screen" @submit.prevent="login">
+    <div v-else-if="demo" class="map-login ui-stack">
+      <p role="alert">{{error||'试用会话已结束'}}</p>
+      <button class="ui-button ui-primary" @click="retryDemo">用临时数据打开完整项目</button>
+    </div>
+    <form v-else class="ios-login-screen"  @submit.prevent="login">
       <div class="ios-login-card">
         <div class="ios-login-hero">
           <span class="gm-avatar"><img src="/greencamp.svg" width="38" height="38" alt=""></span>

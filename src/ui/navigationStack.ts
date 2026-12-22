@@ -1,9 +1,9 @@
 export const rootTabs = ['records', 'map', 'trails', 'equipment'] as const
-export const demoTabs = ['records','map','outings','trails','equipment'] as const
+export const demoTabs = ['trails','outings','records','map','equipment'] as const
 export type RootTab = typeof demoTabs[number]
 export type NavModule = RootTab | 'rigs'
 
-export const homeTab = rootTabs[0]
+export const homeTab:RootTab = import.meta.env?.MODE==='demo'?'trails':rootTabs[0]
 
 export function moduleFromHash(hash: string): NavModule {
   const id = hash.replace(/^#/, '')

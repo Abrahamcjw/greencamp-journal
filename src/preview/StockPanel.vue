@@ -115,12 +115,12 @@ async function save(){
 .options,.actions,.metrics{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px}
 .options b{color:var(--muted);font-weight:500;margin-right:3px}
 .options button{border-radius:24px;padding:9px 14px;overflow-wrap:anywhere}
-.options button[aria-pressed=true]{background:var(--accent);color:white}
+.options button[aria-pressed=true]{background:var(--trail-bright);color:var(--trail-ink)}
 .metrics{border-radius:20px;padding:14px 8px;text-align:center}
 .metrics span{flex:1;display:grid;gap:4px;min-width:0;overflow-wrap:anywhere}
 .metrics strong{font-size:19px}.metrics small{color:var(--muted)}
 .actions{justify-content:space-between;width:100%}
 .entry{display:grid;grid-template-columns:1.25fr 1fr .8fr 1fr;width:100%;font-size:14px;gap:5px;overflow-wrap:anywhere;text-align:left}
 .entry span:last-child{text-align:right}.entry[aria-pressed=true]{color:var(--accent);background:var(--lg-accent-soft);font-weight:650}
-.owner{padding:15px 0;border-bottom:1px solid var(--thin)}.owner input[type=checkbox]{width:20px;height:20px;vertical-align:middle;accent-color:var(--accent)}.gear-pair{margin-top:12px}
+.owner{padding:15px 0}.gear-pair{margin-top:12px}
 </style>

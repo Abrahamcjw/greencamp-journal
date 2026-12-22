@@ -2,10 +2,10 @@ export const linkLabels = {markers:'标点', posts:'回忆', equipment:'装备',
 export type LinkKind = keyof typeof linkLabels
 export const linkKinds = Object.keys(linkLabels) as LinkKind[]
 export type TrackPoint = [lon:number, lat:number]
-export type TrailLink = {id:string; name:string; group_id?:string; cover?:string; removed?:number}
+export type TrailLink = {id:string; name:string; group_id?:string; lat?:number; lon?:number; color?:string; cover?:string; removed?:number}
 export type Trail = {
   id:string; name:string; url:string; notes:string; revision:number
-  location:string; track:TrackPoint[] | null; elevations:number[] | null; distance_km:number | null; ascent_m:number | null
+  speed?:(number|null)[]; heart?:(number|null)[]; location:string; track:TrackPoint[] | null; elevations:number[] | null; distance_km:number | null; ascent_m:number | null
   unlocked_on:string | null; hikers:string; media_ids:string[]
 } & Record<LinkKind,TrailLink[]>
 export type TrailScope = {markerId?:string; equipmentId?:string; rigId?:string; postId?:string; name?:string; trailId?:string}

@@ -1,6 +1,6 @@
 import type { TrackPoint } from '../../shared/trails.ts'
 import { validCoordinate } from '../../shared/coordinates.ts'
-export type Imported={name:string;track:TrackPoint[];elevations:number[]|null}
+export type Imported={speed:(number|null)[];heart:(number|null)[];name:string;track:TrackPoint[];elevations:number[]|null}
 async function kmzText(file:File){
   const bytes=new Uint8Array(await file.arrayBuffer()),v=new DataView(bytes.buffer)
   let end=bytes.length-22
@@ -38,11 +38,17 @@ export async function readTrack(file:File):Promise<Imported>{
   const doc=new DOMParser().parseFromString(text,'application/xml')
   if(nodes(doc,'parsererror').length)throw Error('轨迹文件格式无效')
   const raw:number[][]=[]
+  const speed:(number|null)[]=[],heart:(number|null)[]=[]
+  function sample(p:Element,key:string){
+    const text=nodes(p,key)[0]?.textContent?.trim()
+    const v=Number(text)
+    return text&&Number.isFinite(v)&&v>=0&&(key!=='hr'||v>0)?v:null
+  }
   if(ext==='gpx'){
     const segment=nodes(doc,'trkseg')[0]
     const points=segment?nodes(segment,'trkpt'):nodes(doc,'rtept')
     if(nodes(doc,'trkseg').length>1)throw Error('此 Demo 仅预览单条连续轨迹')
-    for(const p of points){const x=p.getAttribute('lon'),y=p.getAttribute('lat'),z=nodes(p,'ele')[0]?.textContent;raw.push([x?.trim()?Number(x):NaN,y?.trim()?Number(y):NaN,z?.trim()?Number(z):NaN])}
+    for(const p of points){speed.push(sample(p,'speed'));heart.push(sample(p,'hr'));const x=p.getAttribute('lon'),y=p.getAttribute('lat'),z=nodes(p,'ele')[0]?.textContent;raw.push([x?.trim()?Number(x):NaN,y?.trim()?Number(y):NaN,z?.trim()?Number(z):NaN])}
   }else{
     const lines=nodes(doc,'LineString')
     if(lines.length!==1)throw Error('此 Demo 请选择包含一条 LineString 的文件')
@@ -52,5 +58,5 @@ export async function readTrack(file:File):Promise<Imported>{
   if(raw.length<2||raw.length>20000||raw.some(([lon,lat])=>!validCoordinate({lon,lat})))throw Error('轨迹坐标无效或超出 Demo 点数限制（2–20000）')
   const track:TrackPoint[]=raw.map(p=>[p[0],p[1]])
   if(track.every(p=>p[0]===track[0][0]&&p[1]===track[0][1]))throw Error('轨迹没有有效长度')
-  return {name:nodes(doc,'name')[0]?.textContent?.trim()||file.name.replace(/\.[^.]+$/,''),track,elevations:raw.every(p=>Number.isFinite(p[2]))?raw.map(p=>p[2]):null}
+  return {speed,heart,name:nodes(doc,'name')[0]?.textContent?.trim()||file.name.replace(/\.[^.]+$/,''),track,elevations:raw.every(p=>Number.isFinite(p[2]))?raw.map(p=>p[2]):null}
 }

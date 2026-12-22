@@ -1,5 +1,6 @@
 <script setup lang="ts">
-import { computed, nextTick, onActivated, onDeactivated, onUnmounted, ref, watch } from 'vue'
+import { routeMap, type RoutePoint } from '../map/routeMap.ts'
+import { provide, computed, nextTick, onActivated, onDeactivated, onUnmounted, ref, watch } from 'vue'
 import { linkKinds, linkLabels, trailQuery, trailUrl, type LinkKind, type Trail, type TrailLink, type TrailScope } from '../../shared/trails.ts'
 import type { MemoryPost } from '../../shared/memory-posts.ts'
 import type { DetailTarget } from '../equipment/detail.ts'
@@ -27,7 +28,7 @@ const demo=import.meta.env.MODE==='demo'
 const importing=ref(false)
 const props=defineProps<{create?:number;source?:TrailScope; publicRead:boolean; backLabel?:string}>()
 const emit=defineEmits<{
-  started:[];outing:[id:string]
+  routePoint:[RoutePoint]; started:[];outing:[id:string]
   menu:[]; expired:[]; navBack:[]; chromeHidden:[hidden:boolean]
   openMarker:[{markerId:string;groupId:string;page:number}];openEquipment:[target:DetailTarget]
 }>()
@@ -35,6 +36,12 @@ const query=ref(''), searching=ref(false), search=ref<InstanceType<typeof GlassS
 const trails=ref<Trail[]>([]), loading=ref(false), error=ref(''), busy=ref(false)
 const selected=ref(props.source?.trailId??'')
 const detail=computed(()=>trails.value.find(t=>t.id===selected.value))
+provide(routeMap,{
+  markers:computed(()=>detail.value?.markers.filter(m=>!m.removed&&m.lon!=null&&m.lat!=null)??[]),
+  readOnly:computed(()=>props.publicRead),
+  create:point=>emit('routePoint',point),
+  open:m=>emit('openMarker',{markerId:m.id,groupId:m.group_id??'',page:0})
+})
 const draft=ref<Trail>(), picker=ref<LinkKind>()
 const photos=ref<MediaDraft[]>([]), preparing=ref(false)
 const routePhotos=computed(()=>detail.value?.media_ids.map(id=>({key:id,media_id:id}))??[])
@@ -177,7 +184,7 @@ defineExpose({toggleSearch,reload})
       <GlassButton v-if="picker" label="完成" variant="secondary" @click="back"/>
       <GlassButton v-else-if="draft" :label="busy?'保存中…':'保存'" variant="primary" :disabled="busy||!canSave" @click="save"/>
       <GlassButton v-else-if="detail&&!memory&&!publicRead" label="编辑徒步记录" icon="edit" @click="edit(detail)"/>
-      <GlassButton v-else-if="!hidden" icon="ellipsis" label="菜单" @click="emit('menu')"/>
+      <GlassButton v-if="!hidden||(detail&&!draft&&!memory)" icon="ellipsis" label="菜单" @click="emit('menu')"/>
     </header>
     <GlassSearch v-if="picker" v-model="choiceQuery" :placeholder="'搜索'+linkLabels[picker]"/>
     <GlassSearch v-else-if="searching&&!selected&&!draft" ref="search" v-model="query" placeholder="搜索路线、位置、标点或备注"/>
@@ -222,8 +229,8 @@ defineExpose({toggleSearch,reload})
       <PhotoViewer v-if="viewing" v-model:index="photoIndex" :photos="memoryPhotos(memory)" open @close="viewing=false"/>
     </div>
     <div v-else-if="detail" class="ui-scroll trail-body" key="detail">
-      <TrailProfile v-if="detail.track&&detail.elevations?.length===detail.track.length&&detail.distance_km"
-        :key="detail.id" :track="detail.track" :elevations="detail.elevations" :distance="detail.distance_km" :ascent="detail.ascent_m">
+      <TrailProfile v-if="detail.track&&detail.distance_km"
+        :key="detail.id" :track="detail.track" :route-id="detail.id" :speed="detail.speed" :heart="detail.heart" :elevations="detail.elevations??[]" :distance="detail.distance_km" :ascent="detail.ascent_m">
         <div class="heading">
           <h2>{{detail.name}}</h2>
           <small v-if="detail.location">{{detail.location}}</small>
@@ -316,7 +323,7 @@ small,.ui-muted{color:var(--muted);font-size:14px}
 .imagery-credit{font-size:11px;text-align:center;color:var(--muted)}
 .badge{position:absolute;top:10px;right:10px;display:flex;gap:4px;align-items:center;font-size:12px;font-weight:600;padding:6px 10px;border-radius:24px;color:#49584e;background:#fffffff0}
 .badge svg{width:13px;height:13px}
-.badge.unlocked{background:#146449;color:white}
+.badge.unlocked{background:var(--trail-bright);color:var(--trail-ink)}
 .legacy{display:block;padding:16px 16px 0;color:var(--accent)}
 .heading{display:grid;gap:7px}
 .unlock-panel{padding:16px;border-radius:20px;background:var(--glass-card);box-shadow:var(--glass-rim)}
@@ -338,7 +345,7 @@ fieldset,label{display:grid;gap:10px;border:0;margin:0;padding:0;min-width:0}
 fieldset{gap:18px}
 label{font-weight:600}
 input:not([type=checkbox]),textarea{color:inherit;box-sizing:border-box;width:100%;min-width:0;border-radius:16px;border:1px solid var(--thin);padding:14px;background:var(--input-bg);font:400 16px/1.4 var(--lg-font)}
-.trail-go{justify-content:center;color:white;background:#196449;border-radius:18px;padding:15px;text-decoration:none;font-weight:600}
+.trail-go{justify-content:center;color:var(--trail-ink);background:var(--trail-bright);border-radius:18px;padding:15px;text-decoration:none;font-weight:600}
 .note{white-space:pre-wrap;line-height:1.65}
 .empty{display:grid;justify-items:center;gap:16px;margin:auto;color:var(--muted)}
 .empty h2{font-size:17px;font-weight:500}

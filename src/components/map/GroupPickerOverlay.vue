@@ -38,7 +38,7 @@ function pickNew(){
         </button>
         <button v-if="draft.newGroupName&&!draft.groupId" type="button" class="hig-row is-kv is-clickable gm-ios-row" :aria-pressed="true" @click="openCreate">
           <span class="gm-setting-lead">
-            <span class="gm-ios-icon" style="background:#34C759"><AppIcon name="plus" /></span>
+            <span class="gm-ios-icon" style="background:#5DE372"><AppIcon name="plus" /></span>
             <span><strong>{{draft.newGroupName}}</strong><small class="ui-muted" style="display:block">待创建的新分组（点击可修改）</small></span>
           </span>
           <AppIcon name="check" class="hig-accent-icon" />

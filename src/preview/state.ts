@@ -3,7 +3,7 @@ import {api} from '../api/client.ts'
 import type {Trail} from '../../shared/trails.ts'
 import {boundsOf,metrics,newOuting,type Area,type Outing} from './model.ts'
 
-export interface Plan extends Outing {posts:string[]}
+export interface Plan extends Outing {posts:string[]; lists?:string[]; recordings?:Record<string,string>}
 export type Person={id:string;name:string}
 export const people=ref<Person[]>([])
 const demo=import.meta.env.MODE==='demo'
@@ -18,10 +18,22 @@ function example():Plan{
   o.expenses=[{id:'e1',name:'餐饮',payer:'owner1',cents:18000,scope:'all'},{id:'e2',name:'油费',payer:'owner0',cents:12000,scope:'passengers'}]
   return o
 }
-const saved=demo&&localStorage.getItem('camp-outings')
-export const journeys=ref<Plan[]>(saved?JSON.parse(saved):demo?[example()]:[])
+let canSave=demo
+function readJourneys():Plan[]{
+  if(!demo)return []
+  try{
+    const saved=localStorage.getItem('camp-outings')
+    if(!saved)return [example()]
+    const plans=JSON.parse(saved)
+    if(Array.isArray(plans))return plans
+  }catch{ /* Leave unavailable or malformed outings untouched. */ }
+  canSave=false
+  return [example()]
+}
+export const journeys=ref<Plan[]>(readJourneys())
 export const warning=ref('')
-if(demo)watch(journeys,v=>{
+if(demo)watch(journeys,async v=>{
+  if(!canSave||(await import('../../preview/local.js')).temporary)return
   try{localStorage.setItem('camp-outings',JSON.stringify(v));warning.value=''}
   catch{warning.value='浏览器存储空间不足，本次修改仅在当前页面有效。'}
 },{deep:true})

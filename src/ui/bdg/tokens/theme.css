@@ -1,0 +1,106 @@
+/* BDG-UI L1 Theme: apple-liquid-glass
+ * Pure CSS + SVG optical glass material tokens inspired by Apple HIG Liquid Glass
+ * & F3 (vue-web-liquid-glass) / F1 (Konsta UI) geometry.
+ * Strictly defines concentric radii, specular rim, backdrop saturation, and 44px touch targets.
+ */
+
+:root,
+[data-theme="light"] {
+  --bg-canvas: #f2f2f7;
+  --bg-surface: #ffffff;
+  --bg-subtle: #e5e5ea;
+  --bg-hover: #dcdce2;
+  --bg-active: #d1d1d6;
+
+  --border-subtle: rgba(60, 60, 67, 0.12);
+  --border-default: rgba(60, 60, 67, 0.22);
+  --border-strong: rgba(60, 60, 67, 0.36);
+  --border-focus: #007aff;
+
+  --text-primary: #000000;
+  --text-secondary: rgba(60, 60, 67, 0.72);
+  --text-muted: rgba(60, 60, 67, 0.52);
+
+  --accent-subtle: rgba(0, 122, 255, 0.14);
+  --accent-solid: #007aff;
+  --accent-solid-hover: #0066d6;
+  --accent-text: #ffffff;
+
+  --status-positive-bg: rgba(52, 199, 89, 0.14);
+  --status-positive-text: #1c7d36;
+  --status-negative-bg: rgba(255, 59, 48, 0.14);
+  --status-negative-text: #c92a22;
+
+  /* Liquid Glass optical material tokens */
+  --glass-bg: rgba(255, 255, 255, 0.62);
+  --glass-bg-elevated: rgba(255, 255, 255, 0.86);
+  --glass-sheet-solid: rgba(252, 253, 255, 0.97);
+  --glass-specular-top: rgba(255, 255, 255, 0.92);
+  --glass-specular-edge: rgba(255, 255, 255, 0.45);
+  --glass-shadow: 0 12px 32px -8px rgba(0, 0, 0, 0.14), inset 0 1px 0 0 var(--glass-specular-top);
+  --glass-blur: 24px;
+  --glass-saturate: 180%;
+
+  /* Concentric iOS radii & touch targets */
+  --radius-glass-pill: 9999px;
+  --radius-glass-card: 22px;
+  --radius-glass-sheet: 28px;
+  --touch-target-min: 44px;
+}
+
+.dark,
+[data-theme="dark"] {
+  --bg-canvas: #000000;
+  --bg-surface: #1c1c1e;
+  --bg-subtle: #2c2c2e;
+  --bg-hover: #3a3a3c;
+  --bg-active: #48484a;
+
+  --border-subtle: rgba(235, 235, 245, 0.14);
+  --border-default: rgba(235, 235, 245, 0.24);
+  --border-strong: rgba(235, 235, 245, 0.4);
+  --border-focus: #0a84ff;
+
+  --text-primary: #ffffff;
+  --text-secondary: rgba(235, 235, 245, 0.72);
+  --text-muted: rgba(235, 235, 245, 0.5);
+
+  --accent-subtle: rgba(10, 132, 255, 0.22);
+  --accent-solid: #0a84ff;
+  --accent-solid-hover: #409cff;
+  --accent-text: #ffffff;
+
+  --status-positive-bg: rgba(48, 209, 88, 0.18);
+  --status-positive-text: #30d158;
+  --status-negative-bg: rgba(255, 69, 58, 0.18);
+  --status-negative-text: #ff453a;
+
+  --glass-bg: rgba(34, 34, 38, 0.58);
+  --glass-bg-elevated: rgba(44, 44, 48, 0.74);
+  --glass-specular-top: rgba(255, 255, 255, 0.24);
+  --glass-specular-edge: rgba(255, 255, 255, 0.14);
+  --glass-shadow: 0 16px 36px -8px rgba(0, 0, 0, 0.55), inset 0 1px 0 0 var(--glass-specular-top);
+  --glass-blur: 28px;
+  --glass-saturate: 190%;
+
+  --radius-glass-pill: 9999px;
+  --radius-glass-card: 22px;
+  --radius-glass-sheet: 28px;
+  --touch-target-min: 44px;
+}
+
+.bdg-liquid-glass {
+  background-color: var(--glass-bg);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  border: 1px solid var(--glass-specular-edge);
+  box-shadow: var(--glass-shadow);
+}
+
+.bdg-liquid-glass-elevated {
+  background-color: var(--glass-bg-elevated);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  border: 1px solid var(--glass-specular-edge);
+  box-shadow: var(--glass-shadow);
+}

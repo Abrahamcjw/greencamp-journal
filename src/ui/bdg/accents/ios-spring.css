@@ -1,0 +1,34 @@
+/* BDG-UI L4 Accent: ios-spring
+ * Apple HIG inspired spring-like cubic-bezier motion and tactile press feedback.
+ */
+
+:root {
+  --ease-ios-spring: cubic-bezier(0.22, 1.15, 0.36, 1);
+  --motion-ios-tap: 160ms;
+  --motion-ios-sheet: 320ms;
+}
+
+.bdg-ios-pressable {
+  transition:
+    transform var(--motion-ios-tap) var(--ease-ios-spring),
+    background-color var(--motion-ios-tap) var(--ease-standard),
+    opacity var(--motion-ios-tap) var(--ease-standard);
+}
+
+.bdg-ios-pressable:active {
+  transform: scale(0.96);
+}
+
+.bdg-ios-sheet-motion {
+  transition:
+    transform var(--motion-ios-sheet) var(--ease-ios-spring),
+    opacity var(--motion-ios-tap) var(--ease-standard);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bdg-ios-pressable,
+  .bdg-ios-sheet-motion {
+    transition: none !important;
+    transform: none !important;
+  }
+}

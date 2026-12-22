@@ -6,7 +6,7 @@ import { validDate } from '../../shared/time.ts'
 
 // SQL identifiers are fixed here. Only values are taken from requests.
 const relations = {
-  markers: {table:'markers', key:'marker_id', name:'s.name', extra:',s.group_id', cover:''},
+  markers: {table:'markers', key:'marker_id', name:'s.name', extra:',s.group_id,s.lon,s.lat,s.color', cover:''},
   posts: {table:'memory_posts', key:'post_id', name:"coalesce(s.date,'日期未定') || ' · ' || coalesce(nullif(substr(s.body,1,60),''),'照片回忆')", extra:'', cover:',s.cover_media_id AS cover'},
   equipment: {table:'equipment', key:'equipment_id', name:"s.title || CASE WHEN coalesce(s.variant_name,'')<>'' THEN ' · ' || s.variant_name ELSE '' END", extra:'', cover:''},
   lists: {table:'techniques', key:'list_id', name:'s.name', extra:'', cover:''}
@@ -31,7 +31,7 @@ export async function trailChoices(request:Request,db:DatabaseSession) {
 const columns=linkKinds.map(kind=>{
   const r=relations[kind]
   const attributes=["'id',id","'name',name","'removed',removed"]
-  if (r.extra) attributes.push("'group_id',group_id")
+  if (r.extra) attributes.push("'group_id',group_id","'lat',lat","'lon',lon","'color',color")
   if (r.cover) attributes.push("'cover',cover")
   return `(SELECT json_group_array(json_object(${attributes.join(',')})) FROM
     (SELECT ${fields(kind)} FROM trail_${kind} l JOIN ${r.table} s ON s.id=l.${r.key}

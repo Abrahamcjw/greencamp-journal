@@ -139,3 +139,17 @@ test('路线与标点、装备、清单、回忆双向关联，重复提交不�
   assert.equal((await send('/equipment/'+gear.id)).equipment.title,'登山包')
   assert.equal(db.prepare('SELECT count(*) n FROM markers WHERE removed_at IS NULL').get().n,1)
 })
+
+test('路线标点与地图共用编号，重试不重复，未知路线不写入',async t=>{
+  const {db,send}=await fixture(t)
+  preset(db)
+  const body={name:'山脊',kind:'pin',color:'#123456',group_id:null,lat:31,lon:120,trail_id:'forest'}
+  const key=crypto.randomUUID()
+  const result=await send('/markers','POST',body,201,key)
+  assert.deepEqual(await send('/markers','POST',body,201,key),result)
+  const trail=(await send('/trails?trailId=forest')).items.find(x=>x.id==='forest')
+  assert.equal(trail.revision,2)
+  assert.deepEqual(trail.markers.map(m=>[m.id,m.lon,m.lat]),[[result.marker_id,120,31]])
+  await send('/markers','POST',{...body,trail_id:'unknown'},404)
+  assert.equal(db.prepare("SELECT count(*) n FROM markers WHERE name='山脊'").get().n,1)
+})

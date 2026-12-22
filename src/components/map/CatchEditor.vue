@@ -211,7 +211,7 @@ const rigPickerItems = computed<VisualPickerItem[]>(() => rankedRigs.value.map(r
   subtitle: [(rigTypeLabels as Record<string, string>)[r.rig_type] || '', r.lure, r.weight].filter(Boolean).join(' · ') || undefined,
   badge: r.catch_count ? `${r.catch_count}尾` : undefined,
   icon: 'link',
-  iconColor: '#155D43'
+  iconColor: '#142800'
 })))
 const chosenMarkerLabel = computed(() => availableMarkers.value.find(m => m.id === chosenMarkerId.value)?.name ?? '暂不关联标点')
 const chosenRigLabel = computed(() => availableRigs.value.find(r => r.id === chosenRigId.value)?.name ?? '不选')

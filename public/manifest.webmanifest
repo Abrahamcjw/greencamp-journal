@@ -3,8 +3,8 @@
   "short_name": "绿色营地",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#F1F5F0",
-  "theme_color": "#F1F5F0",
+  "background_color": "#F7F8F4",
+  "theme_color": "#F7F8F4",
   "icons": [
     {
       "src": "/greencamp.svg",

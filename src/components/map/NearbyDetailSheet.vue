@@ -12,7 +12,7 @@ const emit=defineEmits<{close:[];create:[{item:NearbyAmenity;linkToGroup:boolean
 const metaMap:Record<AmenityType,{icon:IconName;color:string;label:string}>={
   parking:{icon:'parking',color:'#258ad6',label:'停车场'},
   toilet:{icon:'toilet',color:'#14b8a6',label:'公共厕所'},
-  store:{icon:'shop',color:'#197553',label:'便利店'},
+  store:{icon:'shop',color:'#2C5601',label:'便利店'},
 }
 const meta=computed(()=>metaMap[props.item.amenity])
 const distText=computed(()=>props.item.distance_m>0?formatDistance(props.item.distance_m/1000):formatDistance(distanceKm(props.originMarker,props.item)))

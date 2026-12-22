@@ -11,7 +11,7 @@ export interface LocationLink {group_id:string;marker_id:string}
 export interface MapData {groups:Group[];markers:Marker[];group_location_links:LocationLink[]}
 export interface MarkerDraft {id?:string;name:string;kind:MarkerKind;color:string;groupId:string;newGroupName:string;coordinate:Coordinate|null;photos:MediaDraft[]}
 export type MarkerWrite={name:string;kind:MarkerKind;color:string;group_id?:string|null;new_group_name?:string;visited?:0|1|null}
-export type MarkerCreate=MarkerWrite&Coordinate&{media_id?:string}
+export type MarkerCreate=MarkerWrite&Coordinate&{media_id?:string;trail_id?:string}
 export type MarkerCreated={marker_id:string;group_id:string}
 export interface LocationSnapshot extends Coordinate {id:string;group_id:string;name:string;kind:MarkerKind;color:string}
 export interface GroupPhoto {id:string;media_id:string;marker_id:string|null;position:number;filename:string|null;content_type:string;width:number|null;height:number|null;time:string|null;lat:number|null;lon:number|null}

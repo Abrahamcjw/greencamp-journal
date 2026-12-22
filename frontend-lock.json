@@ -1,0 +1,119 @@
+{
+  "bdg_ui_version": "0.2.0",
+  "project_name": "greencamp-journal",
+  "target_ui_dir": "src/ui/bdg",
+  "profile": {
+    "framework": "vue",
+    "styling": "native-css",
+    "archetype": "apple-liquid-glass",
+    "tone_requested": "liquid-glass",
+    "tone_effective": "liquid-glass",
+    "density": "balanced",
+    "motion_requested": "subtle-functional",
+    "motion_effective": "subtle-functional"
+  },
+  "selection": {
+    "token_preset": "token-apple-liquid-glass",
+    "density_class": "bdg-density-balanced",
+    "shell": "shell-ios-liquid-glass",
+    "blocks": [
+      "block-ios-glass-sheet"
+    ],
+    "accents": [
+      "accent-ios-spring"
+    ],
+    "max_accents_per_page": 3
+  },
+  "rule_adjustments": [],
+  "peer_dependencies": [],
+  "sources": [
+    {
+      "id": "token-apple-liquid-glass",
+      "layer": "L1-token",
+      "title": "Apple HIG Liquid Glass Optical Token Preset",
+      "source_origin": "F1 Konsta UI iOS HIG geometry + F3 vue-web-liquid-glass CSS/SVG refraction",
+      "license": "MIT"
+    },
+    {
+      "id": "shell-ios-liquid-glass",
+      "layer": "L2-shell",
+      "title": "Apple HIG Liquid Glass App Shell",
+      "source_origin": "F1 Konsta UI iOS TabBar/Navbar + F3 pure CSS/SVG Liquid Glass",
+      "license": "MIT"
+    },
+    {
+      "id": "block-ios-glass-sheet",
+      "layer": "L3-block",
+      "title": "Apple HIG Liquid Glass Bottom Sheet",
+      "source_origin": "F1 Konsta UI Sheet + F3 Liquid Glass optical surface",
+      "license": "MIT"
+    },
+    {
+      "id": "accent-ios-spring",
+      "layer": "L4-accent",
+      "title": "Apple HIG Spring Easing & Tactile Press CSS",
+      "source_origin": "Apple HIG spring physics approximation (pure CSS + prefers-reduced-motion)",
+      "license": "MIT"
+    }
+  ],
+  "files": [
+    {
+      "asset_id": "token-apple-liquid-glass",
+      "layer": "L1-token",
+      "src": "catalog/tokens/base.css",
+      "dest": "src/ui/bdg/tokens/base.css"
+    },
+    {
+      "asset_id": "token-apple-liquid-glass",
+      "layer": "L1-token",
+      "src": "catalog/tokens/apple-liquid-glass.css",
+      "dest": "src/ui/bdg/tokens/theme.css"
+    },
+    {
+      "asset_id": "shell-ios-liquid-glass",
+      "layer": "L2-shell",
+      "src": "catalog/shells/ios-liquid-glass/vue/LiquidGlassShell.vue",
+      "dest": "src/ui/bdg/shells/LiquidGlassShell.vue"
+    },
+    {
+      "asset_id": "block-ios-glass-sheet",
+      "layer": "L3-block",
+      "src": "catalog/blocks/ios-glass-sheet/vue/LiquidGlassSheet.vue",
+      "dest": "src/ui/bdg/blocks/LiquidGlassSheet.vue"
+    },
+    {
+      "asset_id": "accent-ios-spring",
+      "layer": "L4-accent",
+      "src": "catalog/accents/ios-spring.css",
+      "dest": "src/ui/bdg/accents/ios-spring.css"
+    },
+    {
+      "asset_id": "token-native-compat",
+      "layer": "L1-token",
+      "src": "catalog/tokens/native-compat.css",
+      "dest": "src/ui/bdg/tokens/native-compat.css"
+    }
+  ],
+  "forbidden": [
+    "禁止在组件或页面样式中裸写 hex / rgb / hsl 色值，必须使用 L1 语义 CSS 变量",
+    "禁止引入 frontend-lock.json 之外的第二套 UI 组件库或第二套图标库",
+    "禁止使用大面积高饱和紫蓝渐变背景、霓虹发光阴影或装饰性 emoji",
+    "禁止擅自修改 L2 布局骨架断点与网格结构；确需变更须先起草 Proposed ADR",
+    "所有可点击交互控件最小触控热区不得小于 44px（--touch-target-min）",
+    "禁止混入直角中后台数据表格或非同心圆角卡片",
+    "玻璃层之上必须保持足够文字对比度，禁止在无背景模糊的纯透明层放置正文"
+  ],
+  "allowed_ui_packages": [
+    "tailwindcss",
+    "lucide-react",
+    "lucide-vue-next",
+    "radix-ui",
+    "reka-ui",
+    "motion",
+    "motion-v",
+    "konsta",
+    "maplibre-gl",
+    "sigma",
+    "graphology"
+  ]
+}

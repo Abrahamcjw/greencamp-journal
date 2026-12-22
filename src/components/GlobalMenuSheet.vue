@@ -147,7 +147,7 @@ function jumpMarker(markerId: string, groupId: string, tab: number) {
                 <h3 class="gm-section-title">清单 · {{ results.rigs.length }}</h3>
                 <div class="hig-list">
                   <button v-for="r in results.rigs" :key="r.id" type="button" class="hig-row is-kv is-clickable" @click="emit('openEquipment',{kind:'rig',id:r.id});emit('close')">
-                    <span class="gm-setting-lead"><span class="gm-ios-icon" style="background:#34C759"><AppIcon name="link" /></span><strong>{{ r.name }}</strong></span>
+                    <span class="gm-setting-lead"><span class="gm-ios-icon" style="background:#5DE372"><AppIcon name="link" /></span><strong>{{ r.name }}</strong></span>
                     <span class="hig-row-tail"><span>{{ r.subtitle }}</span><AppIcon name="back" class="hig-chevron" /></span>
                   </button>
                 </div>
@@ -157,7 +157,7 @@ function jumpMarker(markerId: string, groupId: string, tab: number) {
                 <h3 class="gm-section-title">装备 · {{ results.equipment.length }}</h3>
                 <div class="hig-list">
                   <button v-for="e in results.equipment" :key="e.id" type="button" class="hig-row is-kv is-clickable" @click="emit('openEquipment',{kind:'equipment',id:e.id});emit('close')">
-                    <span class="gm-setting-lead"><span class="gm-ios-icon" style="background:#197553"><AppIcon name="backpack" /></span><strong>{{ e.title }}</strong></span>
+                    <span class="gm-setting-lead"><span class="gm-ios-icon" style="background:#2C5601"><AppIcon name="backpack" /></span><strong>{{ e.title }}</strong></span>
                     <span class="hig-row-tail"><span>{{ e.brand }}</span><AppIcon name="back" class="hig-chevron" /></span>
                   </button>
                 </div>
@@ -189,7 +189,7 @@ function jumpMarker(markerId: string, groupId: string, tab: number) {
                   <AppIcon name="back" class="hig-chevron" />
                 </button>
                 <button type="button" class="hig-row is-kv is-clickable gm-ios-row" :disabled="loading" @click="emit('reload'); emit('close')">
-                  <span class="gm-setting-lead"><span class="gm-ios-icon" style="background:#34C759"><AppIcon name="loc" /></span><strong>重新读取数据</strong></span>
+                  <span class="gm-setting-lead"><span class="gm-ios-icon" style="background:#5DE372"><AppIcon name="loc" /></span><strong>重新读取数据</strong></span>
                   <AppIcon name="back" class="hig-chevron" />
                 </button>
               </div>
@@ -200,7 +200,7 @@ function jumpMarker(markerId: string, groupId: string, tab: number) {
               <div class="hig-list">
                 <button type="button" class="hig-row is-kv is-clickable gm-ios-row" @click="emit('toggleAppearance')">
                   <span class="gm-setting-lead">
-                    <span class="gm-ios-icon" style="background:#197553"><AppIcon name="star" /></span>
+                    <span class="gm-ios-icon" style="background:#2C5601"><AppIcon name="star" /></span>
                     <strong>外观</strong>
                   </span>
                   <span class="hig-row-tail"><span>{{ appearanceLabel() }}</span><AppIcon name="back" class="hig-chevron" /></span>
@@ -226,7 +226,7 @@ function jumpMarker(markerId: string, groupId: string, tab: number) {
                 <AppIcon name="back" class="hig-chevron" />
               </button>
               <button type="button" class="hig-row is-kv is-clickable gm-ios-row" :disabled="loading" @click="emit('reload'); emit('close')">
-                <span class="gm-setting-lead"><span class="gm-ios-icon" style="background:#34C759"><AppIcon name="loc" /></span><strong>重新读取数据</strong></span>
+                <span class="gm-setting-lead"><span class="gm-ios-icon" style="background:#5DE372"><AppIcon name="loc" /></span><strong>重新读取数据</strong></span>
                 <AppIcon name="back" class="hig-chevron" />
               </button>
             </div>
@@ -236,7 +236,7 @@ function jumpMarker(markerId: string, groupId: string, tab: number) {
             <h3 class="gm-section-title">显示方式选项</h3>
             <div class="hig-list">
               <button type="button" class="hig-row is-kv is-clickable gm-ios-row" @click="emit('toggleAppearance')">
-                <span class="gm-setting-lead"><span class="gm-ios-icon" style="background:#197553"><AppIcon name="star" /></span><strong>外观</strong></span>
+                <span class="gm-setting-lead"><span class="gm-ios-icon" style="background:#2C5601"><AppIcon name="star" /></span><strong>外观</strong></span>
                 <span class="hig-row-tail"><span>{{ appearanceLabel() }}</span><AppIcon name="back" class="hig-chevron" /></span>
               </button>
             </div>

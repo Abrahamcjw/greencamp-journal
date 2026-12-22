@@ -99,7 +99,7 @@ function pick(id: string | null) {
           <span v-else-if="item.imageUrl" class="vtile-card-media is-plate">
             <img v-image-src="item.imageUrl" :alt="item.title" decoding="async" />
           </span>
-          <span v-else-if="item.icon" class="vtile-card-icon" :style="{ background: item.iconColor || '#155D43' }">
+          <span v-else-if="item.icon" class="vtile-card-icon" :style="{ background: item.iconColor || '#142800' }">
             <AppIcon :name="item.icon" />
           </span>
           <span v-if="item.badge" class="vtile-card-badge">{{ item.badge }}</span>

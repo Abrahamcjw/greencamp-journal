@@ -10,9 +10,9 @@ import AppIcon from '../AppIcon.vue'
 type Camera={center:[number,number];zoom:number;bearing:number;pitch:number;padding:ReturnType<LibreMap['getPadding']>}
 const props=defineProps<{ markers:Marker[]; selected?:string; relatedIds?:string[]; groupMode?:boolean; linking?:boolean; draft?:MarkerDraft|null; photoPoints?:readonly Coordinate[]; searchResults?:PlaceResult[]; nearbyResults?:NearbyPlace[]; activeNearbyId?:string; picking:boolean; detail:boolean; location?:Coordinate|null; basemap?:'street'|'satellite'; embedded?:boolean }>()
 const emit=defineEmits<{select:[Marker];selectArea:[string];selectPlace:[PlaceResult];selectNearby:[NearbyPlace];point:[Coordinate];blank:[];zoomAction:['in'|'out'];cameraReady:[];settled:[];viewportChange:[];status:[string];ready:[number]}>()
-const placeColors:Record<PlaceCategory,string>={water:'#0ea5e9',park:'#22c55e',parking:'#258ad6',camp:'#b78b63',pin:'#ef4444'}
+const placeColors:Record<PlaceCategory,string>={water:'#0ea5e9',park:'#429443',parking:'#258ad6',camp:'#b78b63',pin:'#ef4444'}
 const placeIcons:Record<PlaceCategory,IconName>={water:'waves',park:'mountain',parking:'parking',camp:'camp',pin:'pin'}
-const amenityColors:Record<NearbyPlace['amenity'],string>={parking:'#258ad6',toilet:'#14b8a6',store:'#197553',camera:markerKinds.camera.color}
+const amenityColors:Record<NearbyPlace['amenity'],string>={parking:'#258ad6',toilet:'#14b8a6',store:'#2C5601',camera:markerKinds.camera.color}
 const amenityIcons:Record<NearbyPlace['amenity'],IconName>={parking:'parking',toilet:'toilet',store:'shop',camera:'camera'}
 const host=ref<HTMLElement>()
 const satSourceId='satellite-imagery',satLayerId='satellite-imagery-layer'
@@ -102,7 +102,7 @@ function ensureClusterLayers(){
     source:clusterSourceId,
     filter:['has','point_count'],
     paint:{
-      'circle-color':['step',['get','point_count'],'#1C2434',10,'#007AFF',40,'#155D43'],
+      'circle-color':['step',['get','point_count'],'#1C2434',10,'#007AFF',40,'#142800'],
       'circle-radius':['step',['get','point_count'],15,10,18,40,21],
       'circle-stroke-width':2.2,
       'circle-stroke-color':'rgba(255,255,255,0.95)',
@@ -459,18 +459,19 @@ function syncBasemap(){
     }
   }
 }
-function showTrack(points:[number,number][]){
+function showTrack(points:[number,number][],others:[number,number][][]=[] ,overview=false){
   if(!map||!styleReady||points.length<2)return
   const data:import('geojson').FeatureCollection={type:'FeatureCollection',features:[
     {type:'Feature',properties:{},geometry:{type:'LineString',coordinates:points}},
-    ...[points[0],points[points.length-1]].map((coordinates,i)=>({
-      type:'Feature' as const,properties:{color:i?'#db6635':'#14805b'},geometry:{type:'Point' as const,coordinates}
+    ...others.map(coordinates=>({type:'Feature' as const,properties:{},geometry:{type:'LineString' as const,coordinates}})),
+    ...(overview?[]:[points[0],points[points.length-1]]).map((coordinates,i)=>({
+      type:'Feature' as const,properties:{color:i?'#db6635':'#2C5601'},geometry:{type:'Point' as const,coordinates}
     }))
   ]}
   const source=map.getSource<GeoJSONSource>('hike')
   if(source){source.setData(data);return}
   map.addSource('hike',{type:'geojson',data})
-  for(const [id,color,width] of [['border','#ffffff',8],['line','#127455',4.5]] as const){
+  for(const [id,color,width] of [['border','#142800',8],['line','#5DE372',4.5]] as const){
     map.addLayer({id:'hike-'+id,type:'line',source:'hike',filter:['==',['geometry-type'],'LineString'],
       layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':color,'line-width':width}})
   }
@@ -485,7 +486,7 @@ function showAreas(areas:readonly {id:string;name:string;bounds:[number,number,n
   if(!map||!styleReady)return
   const data:import('geojson').FeatureCollection={type:'FeatureCollection',features:areas.map(a=>{
     const [w,s,e,n]=a.bounds
-    return {type:'Feature',properties:{id:a.id,name:a.name,color:a.pending?'#d38a20':'#197553'},geometry:{type:'Polygon',coordinates:[[[w,s],[e,s],[e,n],[w,n],[w,s]]]}}
+    return {type:'Feature',properties:{id:a.id,name:a.name,color:a.pending?'#d38a20':'#2C5601'},geometry:{type:'Polygon',coordinates:[[[w,s],[e,s],[e,n],[w,n],[w,s]]]}}
   })}
   const source=map.getSource<GeoJSONSource>('route-areas')
   if(source){source.setData(data);return}

@@ -21,8 +21,9 @@ const props = defineProps<{
   error: string
   markerLabel?: string
   coverKey?: string
-  textLabel: string
-  placeholder: string
+  fieldsOnly?: boolean
+  textLabel?: string
+  placeholder?: string
   choices?: readonly Choice[]
   marker?: { name: string } | null
   suggestion?: string
@@ -34,8 +35,8 @@ const emit = defineEmits<{
   cover: [key: string]
   marker: []
 }>()
-const text = defineModel<string>({ required: true })
-const photos = defineModel<MediaDraft[]>('photos', { required: true })
+const text = defineModel<string>({ default: '' })
+const photos = defineModel<MediaDraft[]>('photos', { default: () => [] })
 const scroll = defineModel<number>('scroll')
 const editor = ref<HTMLElement>()
 const disabled = computed(() => props.busy || props.locked)
@@ -71,7 +72,7 @@ onBeforeUnmount(() => {
       <h2>{{ title }}</h2>
     </header>
     <div ref="editor" class="creation-scroll memory-edit">
-      <div class="hig-list memory-content">
+      <div v-if="!fieldsOnly" class="hig-list memory-content">
         <CreationPhotoRail :photos="photos" :cover-key="coverKey" :disabled="disabled" allow-add
           @add="emit('add')" @remove="emit('remove', $event)" @move="reorder" @cover="emit('cover', $event)" />
         <textarea v-model="text" :disabled="disabled" :aria-label="textLabel" :placeholder="placeholder" rows="4" />

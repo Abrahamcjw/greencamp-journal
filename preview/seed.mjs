@@ -17,7 +17,7 @@ for(const [i,r] of routes.entries()){
   if(!r.track)continue
   const [x,y]=JSON.parse(r.track)[0]
   sql('insert into groups(id,name,date) values(?,?,?)','g'+i,r.name,'2026-11-21')
-  sql("insert into markers(id,group_id,name,kind,color,lon,lat,created_at,visited) values(?,?,?,?,?,?,?,?,?)",'m'+i,'g'+i,r.name+' · 起点','hike','#197553',x,y,date,i===0?1:0)
+  sql("insert into markers(id,group_id,name,kind,color,lon,lat,created_at,visited) values(?,?,?,?,?,?,?,?,?)",'m'+i,'g'+i,r.name+' · 起点','hike','#2C5601',x,y,date,i===0?1:0)
   for(const [kind,label,color,offset] of [['parking','停车点','#258ad6',.004],['toilet','公共洗手间','#14b8a6',-.003]]){
     sql('insert into markers(id,group_id,name,kind,color,lon,lat,created_at) values(?,?,?,?,?,?,?,?)',kind+i,'g'+i,label+'（示例）',kind,color,x+offset,y+offset,date)
   }
@@ -50,4 +50,16 @@ sql("insert into trail_media(trail_id,media_id,position) values(?,'pic1',0)",rou
 const issues=db.prepare('pragma foreign_key_check').all()
 if(issues.length)throw Error(JSON.stringify(issues))
 db.exec("VACUUM INTO 'dist-preview/sample.sqlite'")
+// The complete preview can start even when the browser blocks database file requests.
+const entry=out+'/index.html'
+const sample=fs.readFileSync(out+'/sample.sqlite').toString('base64')
+fs.writeFileSync(entry,fs.readFileSync(entry,'utf8').replace('</body>', '<script type="application/octet-stream" id="demo-db">'+sample+'</script></body>'))
 console.log(routes.map(r=>r.name))
+const terrainPage=out+'/preview/terrain.html'
+const presets=db.prepare('select id,name,location,track,profile,distance_km,ascent_m from trails where track is not null and profile is not null order by sort_order').all().map(({profile,track,...row})=>{
+  const {samples}=JSON.parse(profile)
+  return {...row,track:JSON.parse(track),elevations:samples.map(p=>p[0]),speed:samples.map(p=>Number.isFinite(p[2])?p[2]*3.6:null)}
+})
+const html=fs.readFileSync(terrainPage,'utf8')
+if(!html.includes('type="application/json">[]'))throw Error('找不到路线数据入口')
+fs.writeFileSync(terrainPage,html.replace('type="application/json">[]',()=> 'type="application/json">'+JSON.stringify(presets).replaceAll('<','\\u003c')))

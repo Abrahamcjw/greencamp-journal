@@ -9,7 +9,7 @@ const props=defineProps<{place:PlaceResult;origin?:Coordinate|null}>()
 const emit=defineEmits<{close:[];collect:[PlaceResult]}>()
 const categoryMeta:Record<PlaceCategory,{icon:IconName;color:string}>={
   water:{icon:'waves',color:'#0ea5e9'},
-  park:{icon:'mountain',color:'#22c55e'},
+  park:{icon:'mountain',color:'#429443'},
   parking:{icon:'parking',color:'#258ad6'},
   camp:{icon:'camp',color:'#b78b63'},
   pin:{icon:'pin',color:'#ef4444'},

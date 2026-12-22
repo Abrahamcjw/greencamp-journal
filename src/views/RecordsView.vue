@@ -279,7 +279,7 @@ const memories = computed<MemoryCard[]>(() => {
         spotMap.set(item.marker_id, {
           id: item.marker_id,
           name: item.marker_name,
-          color: markerDisplayColor(item.marker_color || '#155D43'),
+          color: markerDisplayColor(item.marker_color || '#142800'),
           kind: item.marker_kind || 'pin',
           groupId: item.group_id
         })
@@ -836,7 +836,7 @@ async function onCatchSaved() {
           <h3 class="vfilter-title">使用钓组</h3>
           <div class="spot-pin-grid">
             <button v-for="r in activeMemory.rigs" :key="r.id || r.name" type="button" class="spot-pin-card" @click="r.id ? emit('openEquipment', { kind: 'rig', id: r.id }) : emit('openRigs')">
-              <span class="map-pin-preview" style="background:#155D43"><AppIcon name="link" /></span>
+              <span class="map-pin-preview" style="background:#142800"><AppIcon name="link" /></span>
               <span>{{ r.name }}</span>
             </button>
           </div>

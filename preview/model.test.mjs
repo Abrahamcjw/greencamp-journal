@@ -51,3 +51,26 @@ test('one product per card, independent prices, scoped counts and existing data'
   assert.equal((await list('q=TL-02&owner_id=owner2')).total,1)
   db.close()
 })
+
+
+test('terrain vector index preserves endpoints and continuous coverage across cells at overview and close zoom',async()=>{
+  const {terrainRoute}=await import('../src/preview/terrainRoute.ts')
+  const route=terrainRoute([{x:-3100,z:0},{x:-3100,z:0},{x:3100,z:0}],6400,6400)
+  for(const scale of [12,.4]){
+    route.update(scale)
+    const data=route.uniforms.routeSegments.value.image.data
+    for(let col=1;col<=62;col++){
+      const cell=4*(32*64+col)
+      const start=data[cell],end=start+data[cell+1]
+      const x=(col-32)*100
+      let covered=false
+      for(let j=start;j<end;j++){
+        const [a,z,b,w]=data.slice(j*4,j*4+4)
+        assert.ok(a>=-3100&&b<=3100&&b>a&&z===0&&w===0)
+        if(a<=x&&b>=x+100)covered=true
+      }
+      assert.ok(covered)
+    }
+  }
+  route.dispose()
+})

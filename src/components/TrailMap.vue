@@ -53,9 +53,9 @@ async function toggle(){
     <svg v-if="!ready" viewBox="0 0 360 180" aria-label="轨迹图" role="img">
       <g stroke-linecap="round" stroke-linejoin="round" fill="none">
         <polyline :points="preview.line" stroke="white" stroke-width="8"/>
-        <polyline :points="preview.line" stroke="#147458" stroke-width="4"/>
+        <polyline :points="preview.line" stroke="#2C5601" stroke-width="4"/>
       </g>
-      <circle :cx="preview.start[0]" :cy="preview.start[1]" r="5.5" fill="#14805b" stroke="white" stroke-width="2"/>
+      <circle :cx="preview.start[0]" :cy="preview.start[1]" r="5.5" fill="#2C5601" stroke="white" stroke-width="2"/>
       <circle :cx="preview.end[0]" :cy="preview.end[1]" r="5.5" fill="#db6635" stroke="white" stroke-width="2"/>
       <circle v-if="highlighted!==undefined&&cursor" :cx="preview.coords[highlighted][0]" :cy="preview.coords[highlighted][1]" r="6" fill="#1574d4" stroke="white" stroke-width="2"/>
     </svg>
@@ -65,14 +65,14 @@ async function toggle(){
 </template>
 
 <style scoped>
-.track{position:relative;overflow:hidden;width:100%;aspect-ratio:2/1;background-color:#e8f1ea;background-image:linear-gradient(#64957817 1px,transparent 1px),linear-gradient(90deg,#64957817 1px,transparent 1px);background-size:24px 24px;background-position:center}
+.track{position:relative;overflow:hidden;width:100%;aspect-ratio:2/1;background-color:#EDF4E6;background-image:linear-gradient(#55804017 1px,transparent 1px),linear-gradient(90deg,#55804017 1px,transparent 1px);background-size:24px 24px;background-position:center}
 .track:has(.map-canvas){border-radius:22px;height:clamp(235px,35dvh,380px);aspect-ratio:auto}
 .track.expanded{height:72dvh}
 .track img,.track svg,.map-canvas{position:absolute;inset:0;width:100%;height:100%}
 .track img{opacity:0;filter:brightness(1.22);pointer-events:none}
 .has-image img{opacity:1}
-.has-image polyline:first-child{stroke:#092c23;stroke-opacity:.78;stroke-width:7}
-.has-image polyline:last-child{stroke:#63ffc5;stroke-width:3.6}
+.has-image polyline:first-child{stroke:#142800;stroke-opacity:.78;stroke-width:7}
+.has-image polyline:last-child{stroke:#5DE372;stroke-width:3.6}
 .waiting{opacity:0;pointer-events:none}
 .track :deep(.map-location){background:#1574d4;box-shadow:0 0 0 6px #1574d42a;pointer-events:none}
 .associated-map-entry{background:var(--glass-solid)}
